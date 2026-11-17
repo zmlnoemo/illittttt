@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.venv/
+venv/
+*.egg-info/
+
+# 临时工作目录（含外部仓库 clone）
+projects/_work/
+tmp_pipcheck/

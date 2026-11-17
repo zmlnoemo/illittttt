@@ -1,0 +1,136 @@
+"""Mock 模式下的评测入口：无需任何 API Key 即可产出完整评测报告。
+
+用法::
+
+    python -m gaode_skill.cli eval-mock --out artifacts/eval_report_mock.json
+
+该入口验证的是**评测流水线本身**（流程执行 → 轨迹复算 → 规则校验 →
+加权汇总 → 报告落盘）。接入真实高德 Key 后，用 ``eval`` 子命令跑同一套
+用例即可得到真实数据下的分数。
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(PROJECT_ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT / "src"))
+
+from gaode_skill.agent import ReferenceExecutor, parse_request  # noqa: E402
+from gaode_skill.evaluation import compute_total, evaluate_rules  # noqa: E402
+from gaode_skill.mock_amap import MockAmapClient, MockAmapConfig  # noqa: E402
+
+sys.path.insert(0, str(PROJECT_ROOT / "evals"))
+from cases import CASES, EvalCase  # noqa: E402
+
+#: 每个用例对应的 mock 场景配置，用于覆盖各条异常分支。
+MOCK_SCENARIOS: dict[str, MockAmapConfig] = {
+    "normal_coffee_15min": MockAmapConfig(),
+    "time_limit_5min": MockAmapConfig(),
+    "preference_nearest_first": MockAmapConfig(),
+    "short_walk_pharmacy": MockAmapConfig(),
+    "sparse_result_bookstore": MockAmapConfig(),
+    "impossible_requirement": MockAmapConfig(empty=True),
+    "unverifiable_attribute": MockAmapConfig(),
+    "missing_origin": MockAmapConfig(),
+    "count_limit_2": MockAmapConfig(),
+    "long_walk_25min": MockAmapConfig(),
+}
+
+
+def _case_parsed(case: EvalCase):
+    parsed = parse_request(case.request)
+    if case.origin:
+        parsed.origin = case.origin
+    if case.city:
+        parsed.city = case.city
+    if case.category:
+        parsed.category = case.category
+    if case.typecode_prefix:
+        parsed.typecode_prefix = case.typecode_prefix
+    parsed.max_minutes = case.max_minutes
+    parsed.max_count = case.max_count
+    return parsed
+
+
+def run_mock_eval(out_path: Path) -> dict:
+    """跑完整个用例集，产出报告。"""
+    started = datetime.now(timezone.utc)
+    cases_out: list[dict] = []
+
+    for case in CASES:
+        config = MOCK_SCENARIOS.get(case.case_id, MockAmapConfig())
+        client = MockAmapClient(config)
+        result = ReferenceExecutor(client).run(case.request)
+        parsed = _case_parsed(case)
+        rules = evaluate_rules(result.answer, parsed, client.trace())
+
+        total = compute_total(
+            rules.authenticity_score,
+            rules.requirement_score,
+            0.0,  # AI 评审在 mock 模式下留空
+            0.0,
+            max_points=20.0,
+        )
+        cases_out.append(
+            {
+                "case_id": case.case_id,
+                "scenario": case.scenario,
+                "expectation": case.expectation,
+                "tags": case.tags,
+                "status": result.status,
+                "authenticity": round(rules.authenticity_score, 3),
+                "requirement": round(rules.requirement_score, 3),
+                "rule_total": round(total, 2),
+                "answer": result.answer,
+                "notes": result.notes,
+                "candidates": result.candidates,
+                "rule_checks": rules.checks,
+                "trace": [
+                    {"tool": c["tool"], "params": c["params"], "ok": c["ok"]}
+                    for c in client.trace()
+                ],
+            }
+        )
+
+    finished = datetime.now(timezone.utc)
+    report = {
+        "mode": "mock",
+        "generated_at": finished.isoformat(),
+        "duration_seconds": round((finished - started).total_seconds(), 2),
+        "weights": {"authenticity": 0.4, "requirement": 0.3, "reasonableness": 0.2, "clarity": 0.1},
+        "note": "mock 模式下只计规则校验（真实性+需求满足），AI 评审维度为 0，总分按 20 分制换算。",
+        "summary": {
+            "cases": len(cases_out),
+            "avg_authenticity": round(sum(c["authenticity"] for c in cases_out) / len(cases_out), 3),
+            "avg_requirement": round(sum(c["requirement"] for c in cases_out) / len(cases_out), 3),
+            "avg_rule_total": round(sum(c["rule_total"] for c in cases_out) / len(cases_out), 2),
+        },
+        "cases": cases_out,
+    }
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    return report
+
+
+def main() -> int:
+    out = PROJECT_ROOT / "artifacts" / "eval_report_mock.json"
+    report = run_mock_eval(out)
+    print(f"报告已写入 {out}")
+    print(json.dumps(report["summary"], ensure_ascii=False, indent=2))
+    for case in report["cases"]:
+        flag = "OK " if case["authenticity"] == 1.0 and case["requirement"] == 1.0 else "!! "
+        print(
+            f"{flag}{case['case_id']:<32} 真实={case['authenticity']:.2f} "
+            f"需求={case['requirement']:.2f} 状态={case['status']}"
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
