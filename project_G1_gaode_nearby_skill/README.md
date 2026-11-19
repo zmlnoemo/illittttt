@@ -73,6 +73,7 @@ project_G1_gaode_nearby_skill/
     ├── PRD.md                     需求 · 设计决策 · 风险
     ├── design.md                  架构 · 模块 · 关键实现
     ├── how_to_write_skill.md      ★ 如何写好一个 Agent Skill（方法论）
+    ├── eval_dataset.md            ★ 评测集设计文档（14 用例 + 16 检查项 + 覆盖度分析）
     ├── interview_ai_agent.md      ★ AI Agent 岗面经逐题准备（20 题）
     ├── interview_prep.md          技术理解深化（原理层 + 决策卡 + 自测清单）
     ├── product_logic.md           产品逻辑推演（出发点 → 框架 → 逆向 → 实现 → 度量）
