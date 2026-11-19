@@ -67,9 +67,9 @@ def test_skill_radius_formula_matches_implementation():
     """SKILL.md 里的半径换算公式必须与 radius_for 实现一致。"""
     package = validate_skill(SKILL_DIR)
     assert "80 × 1.4" in package.instructions
-    assert "3000" in package.instructions
+    assert "8000" in package.instructions
 
-    for minutes, expected in ((15, 1680), (25, 2800), (40, 3000), (5, 560)):
+    for minutes, expected in ((15, 1680), (25, 2800), (40, 4480), (5, 560)):
         assert radius_for(minutes) == expected, f"{minutes} 分钟的半径应为 {expected}"
 
 
@@ -126,7 +126,7 @@ def test_parse_request_detects_non_nearest_preference():
 
 @pytest.mark.parametrize(
     ("minutes", "expected"),
-    [(5, 560), (10, 1120), (15, 1680), (20, 2240), (30, 3000), (60, 3000)],
+    [(5, 560), (10, 1120), (15, 1680), (20, 2240), (30, 3360), (60, 6720), (120, 8000)],
 )
 def test_radius_for_clamped_to_api_bounds(minutes, expected):
     assert radius_for(minutes) == expected
@@ -229,7 +229,9 @@ def test_trace_facts_index_pois_and_walks(sample_trace):
     assert facts.around_calls == 1
     assert facts.detail_calls == 2
     assert facts.walk_calls == 2
-    assert facts.walk_for("P1") == {"distance": 620, "duration": 480}
+    assert facts.route_calls == 2
+    assert facts.route_tools_used == {"maps_direction_walking"}
+    assert facts.walk_for("P1") == {"distance": 620, "duration": 480, "mode": "walking"}
     assert facts.poi_by_id("P3")["typecode"] == "060200"
 
 

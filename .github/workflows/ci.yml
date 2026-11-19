@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: project_G1_gaode_nearby_skill
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # 评测器分两层：规则层是纯函数、无模型依赖、无网络依赖，
+      # 因此整套回归可以在 CI 里跑；LLM 评审层需要模型 key，不进 CI。
+      - name: 单元测试
+        run: python -m pytest tests -q
+
+      - name: SKILL.md 规范检查（RFC 1351 baseline + 写作规范）
+        run: python run.py lint --skill skill/gaode --strict
+
+      - name: 评测回归（mock 模式，14 用例）
+        run: python run.py eval-mock
+
+      - name: with-skill vs baseline 对照
+        run: python run.py eval-baseline

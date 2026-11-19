@@ -13,8 +13,16 @@ from gaode_skill.cli import main as cli_main  # noqa: E402
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "eval-mock":
+    command = sys.argv[1] if len(sys.argv) > 1 else ""
+
+    if command == "eval-mock":
         from gaode_skill.eval_mock import main as mock_main
 
         raise SystemExit(mock_main())
+
+    if command == "eval-baseline":
+        from gaode_skill.eval_baseline import main as baseline_main
+
+        raise SystemExit(baseline_main())
+
     raise SystemExit(cli_main(sys.argv[1:]))

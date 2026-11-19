@@ -8,17 +8,31 @@
 | `maps_text_search` | `text_search` | `/v3/place/text` |
 | `maps_search_detail` | `search_detail` | `/v3/place/detail` |
 | `maps_direction_walking` | `direction_walking` | `/v3/direction/walking` |
+| `maps_bicycling` | `direction_bicycling` | `/v4/direction/bicycling` |
+| `maps_direction_driving` | `direction_driving` | `/v3/direction/driving` |
+| `maps_direction_transit_integrated` | `direction_transit` | `/v3/direction/transit/integrated` |
 | `maps_geo` | `geo` | `/v3/geocode/geo` |
 | `maps_regeocode` | `regeocode` | `/v3/geocode/regeo` |
 
-关键契约细节（决定了 Skill 的流程设计）：
+## 三条关键契约
 
 1. `around_search` / `text_search` 返回的 POI **不含坐标**，只有
    `id` / `name` / `address` / `typecode`。必须再调 `search_detail`
-   才能拿到 `location`，否则无法发起步行路径规划。
-2. `direction_walking` 返回的 `paths[].distance` 单位是**米**，
-   `paths[].duration` 单位是**秒**。
+   才能拿到 `location`，否则无法发起路径规划。
+2. **四种路径规划接口的返回结构互不相同**：
+
+   | 工具 | 数据根 | 耗时/距离字段 |
+   |---|---|---|
+   | `maps_direction_walking` | `route.paths[]` | `distance`(米) / `duration`(秒) |
+   | `maps_direction_driving` | `route.paths[]` | `distance`(米) / `duration`(秒) |
+   | `maps_bicycling` | `data.paths[]` | `distance`(米) / `duration`(秒) |
+   | `maps_direction_transit_integrated` | `route.transits[]` | `route.distance`(米) / `transit.duration`(秒) |
+
+   骑行接口挂在 `data` 下（v4 接口），公交接口用的是 `transits` 而非 `paths`
+   ——这是最容易写错的地方。:func:`_normalize_route` 把它们统一成
+   :class:`RouteResult`，让上层只面对一种数据结构。
 3. 坐标格式统一为 `经度,纬度`，且必须与高德 GCJ-02 坐标系一致。
+   公交跨城场景必须同时传 `city` 与 `cityd`。
 """
 
 from __future__ import annotations
@@ -156,23 +170,38 @@ class PoiDetail:
 
 
 @dataclass
-class WalkPath:
-    """步行路线结果。distance 单位米，duration 单位秒。"""
+class RouteResult:
+    """四种路径规划接口的统一返回结构。
 
+    字段语义已归一化：
+
+    - ``distance``：距离，**单位米**
+    - ``duration``：耗时，**单位秒**
+    - ``segments``：分段描述（公交场景为「步行 → 乘车 → 步行」的拆分）
+    """
+
+    mode: str
     distance: int
     duration: int
-    steps: list[dict[str, Any]] = field(default_factory=list)
+    segments: list[dict[str, Any]] = field(default_factory=list)
+    raw: dict[str, Any] = field(default_factory=dict)
 
     @property
     def minutes(self) -> float:
         return self.duration / 60.0
 
+    @property
+    def km(self) -> float:
+        return self.distance / 1000.0
+
     def to_dict(self) -> dict[str, Any]:
         return {
+            "mode": self.mode,
             "distance": self.distance,
             "duration": self.duration,
             "minutes": round(self.minutes, 1),
-            "steps": self.steps,
+            "km": round(self.km, 2),
+            "segments": self.segments,
         }
 
 
@@ -206,6 +235,70 @@ def _parse_coord(location: str, index: int) -> float | None:
         return float(parts[index])
     except ValueError:
         return None
+
+
+def _normalize_route(mode: str, payload: dict[str, Any]) -> RouteResult:
+    """把四种路径规划接口的异构返回体归一化成 :class:`RouteResult`。
+
+    步行/驾车：``route.paths[]`` → 取 ``distance`` / ``duration``
+    骑行(v4)：``data.paths[]``   → 取 ``distance`` / ``duration``
+    公交：``route.transits[]``   → 取 ``route.distance`` / ``transit.duration``
+    """
+    route = payload.get("route") or {}
+
+    if mode == "bicycling":
+        # v4 接口的数据挂在 data 下
+        paths = (payload.get("data") or {}).get("paths") or []
+        if not paths:
+            raise AmapError("no bicycling path", infocode="NO_PATH")
+        best = min(paths, key=lambda p: int(p.get("duration", 0)))
+        return RouteResult(
+            mode=mode,
+            distance=int(best.get("distance", 0)),
+            duration=int(best.get("duration", 0)),
+            segments=list(best.get("steps") or []),
+            raw=best,
+        )
+
+    if mode == "transit":
+        transits = route.get("transits") or []
+        if not transits:
+            raise AmapError("no transit route", infocode="NO_PATH")
+        best = min(transits, key=lambda t: int(t.get("duration", 0)))
+        segments: list[dict[str, Any]] = []
+        for segment in best.get("segments") or []:
+            for kind in ("walking", "bus", "rail"):
+                part = segment.get(kind)
+                if not part:
+                    continue
+                segments.append(
+                    {
+                        "kind": kind,
+                        "distance": int(part.get("distance", 0)),
+                        "duration": int(part.get("duration", 0)),
+                        "instruction": part.get("instruction", ""),
+                    }
+                )
+        return RouteResult(
+            mode=mode,
+            distance=int(route.get("distance", 0)),
+            duration=int(best.get("duration", 0)),
+            segments=segments,
+            raw=best,
+        )
+
+    # walking / driving
+    paths = route.get("paths") or []
+    if not paths:
+        raise AmapError(f"no {mode} path", infocode="NO_PATH")
+    best = min(paths, key=lambda p: int(p.get("duration", 0)))
+    return RouteResult(
+        mode=mode,
+        distance=int(best.get("distance", 0)),
+        duration=int(best.get("duration", 0)),
+        segments=list(best.get("steps") or []),
+        raw=best,
+    )
 
 
 class AmapClient:
@@ -260,7 +353,7 @@ class AmapClient:
                     time.sleep(0.6 * (attempt + 1))
                 continue
 
-            if str(payload.get("status")) == "1":
+            if str(payload.get("status")) == "1" or str(payload.get("errcode")) == "0":
                 return payload
             # 业务错误（如 INVALID_USER_KEY、OVER_LIMIT）不重试。
             raise AmapError(
@@ -297,7 +390,7 @@ class AmapClient:
         return value
 
     # ------------------------------------------------------------------
-    # MCP 工具对应的方法
+    # POI 搜索
     # ------------------------------------------------------------------
     def around_search(
         self,
@@ -378,27 +471,58 @@ class AmapClient:
             biz_ext=dict(raw.get("biz_ext") or {}),
         )
 
-    def direction_walking(self, origin: str, destination: str) -> WalkPath:
-        """``maps_direction_walking``：步行路径规划（100km 以内）。
-
-        Returns:
-            :class:`WalkPath`，其中 ``distance`` 单位为米、``duration`` 单位为秒。
-        """
+    # ------------------------------------------------------------------
+    # 路径规划（四种出行方式）
+    # ------------------------------------------------------------------
+    def direction_walking(self, origin: str, destination: str) -> RouteResult:
+        """``maps_direction_walking``：步行路径规划（100km 以内）。"""
         payload = self._record(
             "maps_direction_walking",
             {"origin": origin, "destination": destination},
             lambda: self._get("/v3/direction/walking", {"origin": origin, "destination": destination}),
         )
-        paths = (payload.get("route") or {}).get("paths") or []
-        if not paths:
-            raise AmapError("no walking path", infocode="NO_PATH")
-        best = min(paths, key=lambda p: int(p.get("duration", 0)))
-        return WalkPath(
-            distance=int(best.get("distance", 0)),
-            duration=int(best.get("duration", 0)),
-            steps=list(best.get("steps") or []),
-        )
+        return _normalize_route("walking", payload)
 
+    def direction_bicycling(self, origin: str, destination: str) -> RouteResult:
+        """``maps_bicycling``：骑行路径规划（500km 以内，v4 接口）。"""
+        payload = self._record(
+            "maps_bicycling",
+            {"origin": origin, "destination": destination},
+            lambda: self._get("/v4/direction/bicycling", {"origin": origin, "destination": destination}),
+        )
+        return _normalize_route("bicycling", payload)
+
+    def direction_driving(self, origin: str, destination: str) -> RouteResult:
+        """``maps_direction_driving``：驾车路径规划。"""
+        payload = self._record(
+            "maps_direction_driving",
+            {"origin": origin, "destination": destination},
+            lambda: self._get("/v3/direction/driving", {"origin": origin, "destination": destination}),
+        )
+        return _normalize_route("driving", payload)
+
+    def direction_transit(
+        self,
+        origin: str,
+        destination: str,
+        city: str = "",
+        cityd: str = "",
+    ) -> RouteResult:
+        """``maps_direction_transit_integrated``：公共交通路径规划。
+
+        跨城场景必须同时传 ``city`` 与 ``cityd``。
+        """
+        payload = self._record(
+            "maps_direction_transit_integrated",
+            {"origin": origin, "destination": destination, "city": city, "cityd": cityd},
+            lambda: self._get(
+                "/v3/direction/transit/integrated",
+                {"origin": origin, "destination": destination, "city": city, "cityd": cityd},
+            ),
+        )
+        return _normalize_route("transit", payload)
+
+    # ------------------------------------------------------------------
     def geo(self, address: str, city: str = "") -> str:
         """``maps_geo``：地址 → 坐标，返回 ``"经度,纬度"``。"""
         payload = self._record(

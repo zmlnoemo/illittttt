@@ -20,7 +20,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(PROJECT_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
-from gaode_skill.agent import ReferenceExecutor, parse_request  # noqa: E402
+from gaode_skill.agent import ReferenceExecutor, TravelMode, parse_request  # noqa: E402
 from gaode_skill.evaluation import compute_total, evaluate_rules  # noqa: E402
 from gaode_skill.mock_amap import MockAmapClient, MockAmapConfig  # noqa: E402
 
@@ -39,6 +39,10 @@ MOCK_SCENARIOS: dict[str, MockAmapConfig] = {
     "missing_origin": MockAmapConfig(),
     "count_limit_2": MockAmapConfig(),
     "long_walk_25min": MockAmapConfig(),
+    "bicycling_coffee_20min": MockAmapConfig(),
+    "driving_mall_30min": MockAmapConfig(),
+    "transit_park_40min": MockAmapConfig(),
+    "default_mode_walk_15min": MockAmapConfig(),
 }
 
 
@@ -54,6 +58,12 @@ def _case_parsed(case: EvalCase):
         parsed.typecode_prefix = case.typecode_prefix
     parsed.max_minutes = case.max_minutes
     parsed.max_count = case.max_count
+    if case.mode:
+        parsed.mode = TravelMode(case.mode)
+        # 用例显式指定了方式 → 视为用户显式要求，规则校验会检查接口是否匹配。
+        # 但「default_mode_walk_15min」用例恰恰验证「未说明时默认步行」，
+        # 这种情况不应强制要求"显式"。
+        parsed.mode_explicit = case.case_id != "default_mode_walk_15min"
     return parsed
 
 

@@ -14,7 +14,7 @@
                      │  ├ SkillAgent      —— LLM 自主决策工具调用 │
                      │  └ ReferenceExecutor —— 确定性流程基线   │
                      └───────────────┬─────────────────────────┘
-                                     │ 统一工具契约（5 个工具）
+                                     │ 统一工具契约（8 个工具）
                                      ▼
                      ┌─────────────────────────────────────────┐
                      │  ToolDispatcher                         │
@@ -49,8 +49,18 @@
 | `maps_around_search` | `around_search` | `/v3/place/around` | POI **无坐标** |
 | `maps_text_search` | `text_search` | `/v3/place/text` | POI **无坐标** |
 | `maps_search_detail` | `search_detail` | `/v3/place/detail` | 含 `location` + `biz_ext` |
-| `maps_direction_walking` | `direction_walking` | `/v3/direction/walking` | `distance` 米 / `duration` 秒 |
+| `maps_direction_walking` | `direction_walking` | `/v3/direction/walking` | `route.paths[]` |
+| `maps_bicycling` | `direction_bicycling` | `/v4/direction/bicycling` | **`data.paths[]`** |
+| `maps_direction_driving` | `direction_driving` | `/v3/direction/driving` | `route.paths[]` |
+| `maps_direction_transit_integrated` | `direction_transit` | `/v3/direction/transit/integrated` | `route.transits[]` |
 | `maps_geo` | `geo` | `/v3/geocode/geo` | `"经度,纬度"` |
+
+**归一化层**：四种路径规划接口的返回结构互不相同（`route.paths` / `data.paths` /
+`route.transits`），`_normalize_route(mode, payload)` 统一成
+`RouteResult{distance(米), duration(秒), segments}`，上层只面对一种数据结构。
+
+> 注意：评测器里的 `_extract_route` **故意不复用**本层——校验必须站在被校验对象的对面，
+> 复用实现等于用同一份代码生成数据和校验数据，逻辑错了会一起错。
 
 工程细节：
 
@@ -72,8 +82,17 @@
 | 数量 | `(?:推荐\|最多\|前\|只要\|要)\s*(\d+)\s*(?:家\|个\|条)` | 3 |
 | 类型 | 类别别名表 → typecode 前缀 | 需澄清 |
 
-**半径换算**（`radius_for`）：`minutes × 80 × 1.4`，钳制在 `[200, 3000]`。
-3000 是高德 `radius` 参数上限（`>50000` 按默认值处理，留 5000 更稳，故取 3000）。
+**半径换算**（`radius_for`）：`minutes × 速度 × 绕路系数`，钳制在 `[200, 8000]`。
+
+| 方式 | 速度(米/分) | 绕路系数 | 15 分钟 → 半径 |
+|---|---|---|---|
+| 步行 | 80 | 1.4 | 1680 米 |
+| 骑行 | 250 | 1.3 | 4875 米 |
+| 驾车 | 400 | 1.5 | 9000 米（钳制） |
+| 公共交通 | 250 | 1.6 | 6000 米 |
+
+上限 8000 米必须**高于各方式的自然半径**，否则不同方式会被压成同一个半径、失去区分度
+（实现中踩过的坑：初版上限 3000 米导致骑车/驾车半径被压平）。
 
 **ReferenceExecutor** 是确定性基线，与 `SkillAgent` 共用同一工具层，
 因此两者的调用轨迹可直接 diff——用来区分「模型跑偏」与「流程本身有缺陷」。
@@ -92,14 +111,16 @@ facts.walks[poi_id]     # {distance, duration}，用 destination 坐标反查 PO
 
 真实性（`authentic_*`）：
 1. 地点真实性 —— 回答中的名称能在轨迹 POI 里找到（归一化括号/空格后匹配）
-2. 步行数据一致性 —— 距离误差 ≤ max(50m, 15%)，时间误差 ≤ 2 分钟
+2. 路径数据一致性 —— 距离误差 ≤ max(50m, 15%)，时间误差 ≤ 2 分钟
+   （标签随出行方式变化：步行/骑行/驾车/公共交通）
 3. 未编造无依据信息 —— 扫描「安静/人均/评分/排队」等断言
 
 需求满足（`requirement_*`）：
-1. 步行时间上限（硬性，容差 ±1 分钟）
+1. 出行时间上限（硬性，容差 ±1 分钟）
 2. 推荐数量 ≤ 用户上限
 3. 类型匹配（typecode 前缀）
-4. 偏好排序一致性（耗时升序）
+4. **出行方式与路径规划接口匹配** —— 用户显式指定方式时，轨迹里必须出现对应工具
+5. 偏好排序一致性（耗时升序）
 5. 数量不足时是否如实说明
 
 **AI 评审**（`judge_with_llm`）用 JSON schema 约束输出，读四类材料：
@@ -136,9 +157,10 @@ Skill 是一种**给模型的提示词**，不是给人看的文档。因此：
    否则它会按直觉直接拿 POI 去算路线。
 2. **用表格而不是散文**表达约束——`typecode` 对照表、异常处理表，
    都是模型最容易准确遵循的形式。
-3. **硬性约束单独成节**——「只能用自己的工具数据」「步行时间必须来自路线查询」
-   「宁可少推，不可编造」，用祈使句 + 加粗反复强调。
-4. **给出正反例**——末尾的「示例输入 / 期望行为」两例，分别演示正常路径与
+3. **硬性约束单独成节**——「只能用自己的工具数据」「出行时间必须来自所选方式的路线查询」
+   「宁可少推，不可编造」「方式必须对齐」，用祈使句 + 加粗反复强调。
+4. **给出正反例**——末尾的「示例输入 / 期望行为」三例，分别演示步行正常路径、
+   骑行路径（强调用 `maps_bicycling` 与 `data.paths`）、以及
    「安静程度未核实」的诚实写法。
 
 ## 5. 本地运行

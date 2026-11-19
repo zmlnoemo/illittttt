@@ -5,9 +5,19 @@
 * :class:`SkillAgent` —— 由 LLM 读取 SKILL.md 指令后自主决定工具调用顺序，
   贴近评测平台的实际行为。
 * :class:`ReferenceExecutor` —— 确定性流程实现（解析 → 周边搜索 → 详情
-  → 步行路线 → 筛选排序 → 渲染），用于回归测试与基线对照。
+  → 路径规划 → 筛选排序 → 渲染），用于回归测试与基线对照。
 
 两者共用同一套工具 schema，因此产出的调用轨迹可直接比对。
+
+## 关于出行方式
+
+赛题示例用的是「步行 15 分钟」，但**步行只是出行方式之一，不是产品假设**。
+本模块把「可达性」抽象成 :class:`TravelMode`：
+
+* 出行方式由用户需求解析得出（默认步行，因为周边探索场景下最常见）
+* 每种方式对应一个高德路径规划接口，返回结构互不相同，由
+  :func:`gaode_skill.amap_client._normalize_route` 归一化
+* 时间上限 → 搜索半径的换算系数按方式变化（步速慢、骑车快、驾车更快）
 """
 
 from __future__ import annotations
@@ -15,10 +25,113 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from enum import Enum
+from typing import Any
 
-from .amap_client import AmapClient, AmapError, POI_TYPECODES
-from .llm import ChatLLM, LLMError, ToolSpec
+from .amap_client import AmapClient, AmapError, RouteResult
+from .llm import ChatLLM, ToolSpec
+
+# ----------------------------------------------------------------------
+# 出行方式
+# ----------------------------------------------------------------------
+class TravelMode(str, Enum):
+    """出行方式。每种方式绑定一个高德路径规划工具与一组展示文案。"""
+
+    WALKING = "walking"
+    BICYCLING = "bicycling"
+    DRIVING = "driving"
+    TRANSIT = "transit"
+
+    @property
+    def tool_name(self) -> str:
+        return {
+            TravelMode.WALKING: "maps_direction_walking",
+            TravelMode.BICYCLING: "maps_bicycling",
+            TravelMode.DRIVING: "maps_direction_driving",
+            TravelMode.TRANSIT: "maps_direction_transit_integrated",
+        }[self]
+
+    @property
+    def label(self) -> str:
+        """中文展示名，用于表格列头。"""
+        return {
+            TravelMode.WALKING: "步行",
+            TravelMode.BICYCLING: "骑行",
+            TravelMode.DRIVING: "驾车",
+            TravelMode.TRANSIT: "公共交通",
+        }[self]
+
+    @property
+    def distance_label(self) -> str:
+        """距离列的表头文案。"""
+        return {
+            TravelMode.WALKING: "步行距离",
+            TravelMode.BICYCLING: "骑行距离",
+            TravelMode.DRIVING: "驾车距离",
+            TravelMode.TRANSIT: "公共交通距离",
+        }[self]
+
+    @property
+    def time_label(self) -> str:
+        """耗时列的表头文案。"""
+        return {
+            TravelMode.WALKING: "步行时间",
+            TravelMode.BICYCLING: "骑行时间",
+            TravelMode.DRIVING: "驾车时间",
+            TravelMode.TRANSIT: "公共交通时间",
+        }[self]
+
+    @property
+    def speed_meters_per_minute(self) -> float:
+        """典型速度（米/分钟），用于把时间上限换算成搜索半径。
+
+        取值偏保守，宁可少召回也不能漏掉远距离但高速可达的地点。
+        """
+        return {
+            TravelMode.WALKING: 80.0,
+            TravelMode.BICYCLING: 250.0,
+            TravelMode.DRIVING: 400.0,
+            # 公共交通含候车与换乘，按 250 米/分钟折算等效直线距离
+            TravelMode.TRANSIT: 250.0,
+        }[self]
+
+    @property
+    def detour_factor(self) -> float:
+        """绕路系数：实际路径距离 / 直线距离。"""
+        return {
+            TravelMode.WALKING: 1.4,
+            TravelMode.BICYCLING: 1.3,
+            TravelMode.DRIVING: 1.5,
+            TravelMode.TRANSIT: 1.6,
+        }[self]
+
+
+#: 出行方式的中文别名 → 枚举。
+#:
+#: 匹配顺序即优先级：**先匹配更具体的方式**（骑行/驾车/公交），最后才是步行。
+#: 否则「步行还是骑车？」这类同时出现两种方式的句子，会被排在最前的
+#: 「步行」截胡。
+
+MODE_ALIASES: list[tuple[str, TravelMode]] = [
+    ("骑", TravelMode.BICYCLING),
+    ("自行车", TravelMode.BICYCLING),
+    ("单车", TravelMode.BICYCLING),
+    ("骑车", TravelMode.BICYCLING),
+    ("骑行", TravelMode.BICYCLING),
+    ("开车", TravelMode.DRIVING),
+    ("驾车", TravelMode.DRIVING),
+    ("自驾", TravelMode.DRIVING),
+    ("打车", TravelMode.DRIVING),
+    ("公交", TravelMode.TRANSIT),
+    ("地铁", TravelMode.TRANSIT),
+    ("公共交通", TravelMode.TRANSIT),
+    ("坐车", TravelMode.TRANSIT),
+    ("步行", TravelMode.WALKING),
+    ("走路", TravelMode.WALKING),
+    ("徒步", TravelMode.WALKING),
+    ("走过去", TravelMode.WALKING),
+]
+
 
 # ----------------------------------------------------------------------
 # 工具 schema（与官方 MCP Server 一致）
@@ -66,13 +179,60 @@ TOOL_SPECS: list[ToolSpec] = [
         name="maps_direction_walking",
         description=(
             "步行路径规划，根据输入起点终点经纬度坐标规划100km以内的步行通勤方案。"
-            "返回 paths[].distance 单位为米，paths[].duration 单位为秒。"
+            "返回 route.paths[]，其中 distance 单位为米，duration 单位为秒。"
         ),
         parameters={
             "type": "object",
             "properties": {
                 "origin": {"type": "string", "description": "出发点经纬度，格式为 经度,纬度"},
                 "destination": {"type": "string", "description": "目的地经纬度，格式为 经度,纬度"},
+            },
+            "required": ["origin", "destination"],
+        },
+    ),
+    ToolSpec(
+        name="maps_bicycling",
+        description=(
+            "骑行路径规划，根据输入起点终点经纬度坐标规划500km以内的骑行通勤方案，会考虑"
+            "天桥、单行线、封路等情况。返回 data.paths[]，distance 单位为米，duration 单位为秒。"
+        ),
+        parameters={
+            "type": "object",
+            "properties": {
+                "origin": {"type": "string", "description": "出发点经纬度，格式为 经度,纬度"},
+                "destination": {"type": "string", "description": "目的地经纬度，格式为 经度,纬度"},
+            },
+            "required": ["origin", "destination"],
+        },
+    ),
+    ToolSpec(
+        name="maps_direction_driving",
+        description=(
+            "驾车路径规划，根据输入起点终点经纬度坐标规划以小客车、轿车通勤出行的方案。"
+            "返回 route.paths[]，distance 单位为米，duration 单位为秒。"
+        ),
+        parameters={
+            "type": "object",
+            "properties": {
+                "origin": {"type": "string", "description": "出发点经纬度，格式为 经度,纬度"},
+                "destination": {"type": "string", "description": "目的地经纬度，格式为 经度,纬度"},
+            },
+            "required": ["origin", "destination"],
+        },
+    ),
+    ToolSpec(
+        name="maps_direction_transit_integrated",
+        description=(
+            "公共交通路径规划，综合火车、公交、地铁等方式。跨城场景必须传起点城市city与"
+            "终点城市cityd。返回 route.transits[] 与 route.distance（米），transit.duration 单位为秒。"
+        ),
+        parameters={
+            "type": "object",
+            "properties": {
+                "origin": {"type": "string", "description": "出发点经纬度，格式为 经度,纬度"},
+                "destination": {"type": "string", "description": "目的地经纬度，格式为 经度,纬度"},
+                "city": {"type": "string", "description": "公共交通规划起点城市"},
+                "cityd": {"type": "string", "description": "公共交通规划终点城市"},
             },
             "required": ["origin", "destination"],
         },
@@ -127,11 +287,42 @@ class ToolDispatcher:
                 return json.dumps(detail.to_dict(), ensure_ascii=False)
 
             if name == "maps_direction_walking":
-                path = self.client.direction_walking(
+                route = self.client.direction_walking(
                     origin=arguments.get("origin", ""),
                     destination=arguments.get("destination", ""),
                 )
-                return json.dumps({"route": {"paths": [path.to_dict()]}}, ensure_ascii=False)
+                return json.dumps({"route": {"paths": [route.to_dict()]}}, ensure_ascii=False)
+
+            if name == "maps_bicycling":
+                route = self.client.direction_bicycling(
+                    origin=arguments.get("origin", ""),
+                    destination=arguments.get("destination", ""),
+                )
+                return json.dumps({"data": {"paths": [route.to_dict()]}}, ensure_ascii=False)
+
+            if name == "maps_direction_driving":
+                route = self.client.direction_driving(
+                    origin=arguments.get("origin", ""),
+                    destination=arguments.get("destination", ""),
+                )
+                return json.dumps({"route": {"paths": [route.to_dict()]}}, ensure_ascii=False)
+
+            if name == "maps_direction_transit_integrated":
+                route = self.client.direction_transit(
+                    origin=arguments.get("origin", ""),
+                    destination=arguments.get("destination", ""),
+                    city=arguments.get("city", ""),
+                    cityd=arguments.get("cityd", ""),
+                )
+                return json.dumps(
+                    {
+                        "route": {
+                            "distance": route.distance,
+                            "transits": [{"duration": route.duration, "segments": route.segments}],
+                        }
+                    },
+                    ensure_ascii=False,
+                )
 
             if name == "maps_geo":
                 location = self.client.geo(
@@ -153,13 +344,14 @@ class ToolDispatcher:
 # ----------------------------------------------------------------------
 # 需求解析
 # ----------------------------------------------------------------------
-_WALK_MINUTES_PATTERN = re.compile(r"(\d+)\s*(?:分钟|分|min\b)")
-_WALK_HOURS_PATTERN = re.compile(r"(\d+(?:\.\d+)?)\s*(?:小时|hour|hr\b)")
+_MINUTES_PATTERN = re.compile(r"(\d+)\s*(?:分钟|分|min\b)")
+_HOURS_PATTERN = re.compile(r"(\d+(?:\.\d+)?)\s*(?:小时|hour|hr\b)")
 _HALF_HOUR_PATTERN = re.compile(r"(?:半|半个)\s*(?:小时|hour|hr)")
 _QUARTER_HOUR_PATTERN = re.compile(r"(?:一刻钟|15\s*分钟)")
 _COUNT_PATTERN = re.compile(r"(?:推荐|最多|前|只要|要)\s*(\d+)\s*(?:家|个|条)")
 _COORD_PATTERN = re.compile(r"(\d{2,3}\.\d{3,6})\s*[,，]\s*(\d{2,3}\.\d{3,6})")
-_CITY_PATTERN = re.compile(r"(?:我在|我在位于|位于|在)([\u4e00-\u9fa5]{2,8}?)(?:市|省)?")
+_DISTANCE_PATTERN = re.compile(r"(\d+(?:\.\d+)?)\s*(公里|千米|km|米|m\b)")
+_CITY_PATTERN = re.compile(r"(?:我在|位于|在)([\u4e00-\u9fa5]{2,8}?)(?:市|省)?")
 
 
 @dataclass
@@ -171,6 +363,8 @@ class ParsedRequest:
     typecode_prefix: str = ""
     origin: str = ""
     city: str = ""
+    mode: TravelMode = TravelMode.WALKING
+    mode_explicit: bool = False
     max_minutes: int = 15
     max_count: int = 3
     prefer_nearest: bool = True
@@ -183,6 +377,8 @@ class ParsedRequest:
             "typecode_prefix": self.typecode_prefix,
             "origin": self.origin,
             "city": self.city,
+            "mode": self.mode.value,
+            "mode_explicit": self.mode_explicit,
             "max_minutes": self.max_minutes,
             "max_count": self.max_count,
             "prefer_nearest": self.prefer_nearest,
@@ -234,10 +430,48 @@ CATEGORY_ALIASES: list[tuple[str, str]] = [
 ]
 
 
+#: 这些词出现在「地铁站」「公交站」等**地点名**里时，不代表用户要坐公共交通。
+#: 例："我在武林广场地铁站，找咖啡馆" —— 起点是地铁站，不是出行方式。
+_MODE_ALIAS_LOCATION_SUFFIXES = ("地铁站", "公交站", "地铁口", "公交站牌", "地铁出口", "地铁通道")
+
+
+def _mode_alias_hit(text: str, alias: str) -> bool:
+    """判断出行方式别名是否真的表达了出行方式。
+
+    需要排除两种情况：
+
+    1. **地点名**：``地铁站`` / ``公交站`` 里的「地铁」「公交」是地名的一部分，
+       不是「我要坐地铁」的意思。这是实际踩到的坑——用户说
+       「我在杭州武林广场地铁站」，若不排除就会被判成公共交通方式。
+    2. **被更长词包含**：如「自行车」包含「骑」、「打车」包含「打」。
+    """
+    if alias not in text:
+        return False
+
+    if alias in ("地铁", "公交"):
+        # 命中「地铁站」「公交站」这类地点名 → 不算出行方式声明
+        for suffix in _MODE_ALIAS_LOCATION_SUFFIXES:
+            if suffix in text and alias in suffix:
+                # 该别名只出现在地点名里，没有独立的出行方式声明
+                standalone = text.replace(suffix, "")
+                if alias not in standalone:
+                    return False
+
+    # 「骑」必须是被当作独立词使用，否则「自行车」「骑车道」都会误判
+    if alias == "骑":
+        for other_alias, other_mode in MODE_ALIASES:
+            if other_alias != "骑" and other_mode is TravelMode.BICYCLING:
+                if other_alias in text:
+                    return False
+    return True
+
+
 def parse_request(text: str) -> ParsedRequest:
     """把自然语言需求解析为结构化约束。
 
-    解析失败时返回的 ``category`` 为空字符串，调用方应据此向用户澄清。
+    出行方式：用户显式说明时按其表述（步行/骑车/开车/公交）；
+    未说明时默认步行——周边探索场景下步行是最常见的默认假设，
+    但 ``mode_explicit`` 会记录是否为用户显式指定，便于对外说明。
     """
     request = ParsedRequest(raw=text)
 
@@ -245,8 +479,8 @@ def parse_request(text: str) -> ParsedRequest:
     if coord:
         request.origin = f"{coord.group(1)},{coord.group(2)}"
 
-    minutes = _WALK_MINUTES_PATTERN.search(text)
-    hours = _WALK_HOURS_PATTERN.search(text)
+    minutes = _MINUTES_PATTERN.search(text)
+    hours = _HOURS_PATTERN.search(text)
     half = _HALF_HOUR_PATTERN.search(text)
     quarter = _QUARTER_HOUR_PATTERN.search(text)
     if minutes:
@@ -268,6 +502,13 @@ def parse_request(text: str) -> ParsedRequest:
         token in text for token in ("优先评分", "优先好评", "优先热门", "优先便宜")
     )
 
+    # 出行方式：先匹配更具体的方式（骑行/驾车/公交），最后才是步行
+    for alias, mode in MODE_ALIASES:
+        if _mode_alias_hit(text, alias):
+            request.mode = mode
+            request.mode_explicit = True
+            break
+
     for alias, typecode in CATEGORY_ALIASES:
         if alias in text:
             request.category = alias
@@ -283,13 +524,23 @@ def parse_request(text: str) -> ParsedRequest:
     return request
 
 
-def radius_for(minutes: int) -> int:
-    """按步行时间上限推算周边搜索半径（米）。
+#: 周边搜索半径的实际上限（米）。高德接口本身允许到 50000。
+MAX_SEARCH_RADIUS = 8000
 
-    采用 80 米/分钟步速 × 1.4 绕路系数；上限 3000 米以符合高德接口约束。
+
+def radius_for(minutes: int, mode: TravelMode = TravelMode.WALKING) -> int:
+    """按时间上限与出行方式推算周边搜索半径（米）。
+
+    公式：``上限分钟 × 速度(米/分钟) × 绕路系数``，钳制在 200–8000 米。
+
+    高德 ``radius`` 参数上限为 50000 米。取 8000 作为实际上限：既能容纳
+    驾车 30 分钟左右的范围，又不会因为半径过大而召回大量无关 POI。
+
+    注意上限必须高于各方式的自然半径，否则不同出行方式会被压成同一个
+    半径、失去区分度（步行 15 分钟约 1.7km，驾车 15 分钟约 9km）。
     """
-    computed = int(round(minutes * 80 * 1.4))
-    return max(200, min(3000, computed))
+    computed = minutes * mode.speed_meters_per_minute * mode.detour_factor
+    return max(200, min(MAX_SEARCH_RADIUS, int(round(computed))))
 
 
 # ----------------------------------------------------------------------
@@ -297,7 +548,7 @@ def radius_for(minutes: int) -> int:
 # ----------------------------------------------------------------------
 @dataclass
 class Candidate:
-    """一个已通过类型校验、已获坐标、已算步行路线的候选地点。"""
+    """一个已通过类型校验、已获坐标、已算路径的候选地点。"""
 
     poi_id: str
     name: str
@@ -306,13 +557,14 @@ class Candidate:
     location: str
     business_area: str = ""
     opening_hours: str = ""
-    walk_distance: int = 0
-    walk_duration: int = 0
+    route_distance: int = 0
+    route_duration: int = 0
+    route_mode: str = TravelMode.WALKING.value
     step_summary: str = ""
 
     @property
-    def walk_minutes(self) -> float:
-        return self.walk_duration / 60.0
+    def travel_minutes(self) -> float:
+        return self.route_duration / 60.0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -323,9 +575,12 @@ class Candidate:
             "location": self.location,
             "business_area": self.business_area,
             "opening_hours": self.opening_hours,
-            "walk_distance": self.walk_distance,
-            "walk_duration": self.walk_duration,
-            "walk_minutes": round(self.walk_minutes, 1),
+            "route_mode": self.route_mode,
+            "route_distance": self.route_distance,
+            "route_duration": self.route_duration,
+            "travel_minutes": round(self.travel_minutes, 1),
+            # 向后兼容别名：出行时间字段原本命名为 walk_duration
+            "walk_duration": self.route_duration,
         }
 
 
@@ -363,6 +618,16 @@ class ReferenceExecutor:
         self.dispatcher = ToolDispatcher(client)
         self.max_candidates = max_candidates
 
+    def _plan_route(self, mode: TravelMode, origin: str, destination: str, city: str) -> RouteResult:
+        """按出行方式调用对应的路径规划接口。"""
+        if mode is TravelMode.BICYCLING:
+            return self.client.direction_bicycling(origin, destination)
+        if mode is TravelMode.DRIVING:
+            return self.client.direction_driving(origin, destination)
+        if mode is TravelMode.TRANSIT:
+            return self.client.direction_transit(origin, destination, city=city, cityd=city)
+        return self.client.direction_walking(origin, destination)
+
     def run(self, user_request: str) -> ExecutionResult:
         parsed = parse_request(user_request)
         notes: list[str] = []
@@ -387,7 +652,7 @@ class ReferenceExecutor:
                 status="needs_clarification",
             )
 
-        radius = radius_for(parsed.max_minutes)
+        radius = radius_for(parsed.max_minutes, parsed.mode)
 
         # 步骤 1：周边搜索
         pois = self.client.around_search(
@@ -417,7 +682,7 @@ class ReferenceExecutor:
             notes.append("无类型匹配的候选。")
         matched = matched[: self.max_candidates]
 
-        # 步骤 3：补齐坐标 + 步骤 4：步行路线
+        # 步骤 3：补齐坐标 + 步骤 4：路径规划
         candidates: list[Candidate] = []
         limit_seconds = parsed.max_minutes * 60
         for poi in matched:
@@ -428,7 +693,7 @@ class ReferenceExecutor:
             if not detail.location:
                 continue
             try:
-                path = self.client.direction_walking(parsed.origin, detail.location)
+                route = self._plan_route(parsed.mode, parsed.origin, detail.location, parsed.city)
             except AmapError:
                 notes.append(f"{poi.name} 路线查询失败，未纳入推荐。")
                 continue
@@ -441,21 +706,23 @@ class ReferenceExecutor:
                 location=detail.location,
                 business_area=detail.business_area,
                 opening_hours=detail.opening_hours,
-                walk_distance=path.distance,
-                walk_duration=path.duration,
-                step_summary=_summarize_steps(path.steps),
+                route_mode=parsed.mode.value,
+                route_distance=route.distance,
+                route_duration=route.duration,
+                step_summary=_summarize_segments(route),
             )
-            # 硬性条件：步行时间必须来自路线查询结果
-            if candidate.walk_duration <= limit_seconds:
+            # 硬性条件：出行时间必须来自路径规划结果
+            if candidate.route_duration <= limit_seconds:
                 candidates.append(candidate)
 
-        # 步骤 5：排序（默认按步行耗时升序）
-        candidates.sort(key=lambda c: (c.walk_duration, c.walk_distance))
+        # 步骤 5：排序（默认按出行耗时升序）
+        candidates.sort(key=lambda c: (c.route_duration, c.route_distance))
         selected = candidates[: parsed.max_count]
 
         if len(selected) < parsed.max_count:
             notes.append(
-                f"满足 {parsed.max_minutes} 分钟步行限制的候选仅 {len(selected)} 个，少于期望的 {parsed.max_count} 个。"
+                f"满足 {parsed.max_minutes} 分钟{parsed.mode.label}限制的候选仅 {len(selected)} 个，"
+                f"少于期望的 {parsed.max_count} 个。"
             )
 
         answer = render_answer(parsed, selected, notes)
@@ -469,16 +736,20 @@ class ReferenceExecutor:
         )
 
 
-def _summarize_steps(steps: list[dict[str, Any]]) -> str:
-    """从路线分步中提取一句简短的行走指引。"""
-    if not steps:
+def _summarize_segments(route: RouteResult) -> str:
+    """从路径分段中提取一句简短的出行指引。"""
+    if not route.segments:
         return ""
     parts: list[str] = []
-    for step in steps[:3]:
-        instruction = str(step.get("instruction", "")).strip()
-        if instruction:
-            parts.append(instruction)
-    return "；".join(parts)
+    for segment in route.segments[:3]:
+        if isinstance(segment, dict):
+            instruction = str(segment.get("instruction", "")).strip()
+            kind = str(segment.get("kind", "")).strip()
+            if kind and kind != "walking":
+                parts.append(f"{kind}")
+            if instruction:
+                parts.append(instruction)
+    return "；".join(parts[:2])
 
 
 def _format_distance(meters: int) -> str:
@@ -487,21 +758,21 @@ def _format_distance(meters: int) -> str:
     return f"{meters / 1000:.1f} 公里"
 
 
-def _reason(candidate: Candidate, limit_minutes: int) -> str:
+def _reason(candidate: Candidate, limit_minutes: int, mode: TravelMode) -> str:
     """生成只基于已有数据的推荐理由。"""
-    slack = limit_minutes - candidate.walk_minutes
+    slack = limit_minutes - candidate.travel_minutes
     reasons: list[str] = []
     if slack >= 3:
-        reasons.append(f"步行 {candidate.walk_minutes:.0f} 分钟，在 {limit_minutes} 分钟上限内余量较充足")
+        reasons.append(f"{mode.label} {candidate.travel_minutes:.0f} 分钟，在 {limit_minutes} 分钟上限内余量较充足")
     else:
-        reasons.append(f"步行 {candidate.walk_minutes:.0f} 分钟，符合 {limit_minutes} 分钟以内的要求")
+        reasons.append(f"{mode.label} {candidate.travel_minutes:.0f} 分钟，符合 {limit_minutes} 分钟以内的要求")
     if candidate.business_area:
         reasons.append(f"位于{candidate.business_area}")
     if candidate.opening_hours:
         reasons.append(f"营业时间 {candidate.opening_hours}")
     if candidate.step_summary:
         reasons.append(candidate.step_summary)
-    return "；".join(reasons) if reasons else "步行时间符合要求"
+    return "；".join(reasons) if reasons else f"{mode.label}时间符合要求"
 
 
 def render_answer(
@@ -510,35 +781,37 @@ def render_answer(
     notes: list[str],
 ) -> str:
     """按 SKILL.md 规定的格式渲染回答。"""
+    mode = parsed.mode
     if not selected:
         lines = [
-            f"以起点 {parsed.origin} 为中心，在 {parsed.max_minutes} 分钟步行范围内"
+            f"以起点 {parsed.origin} 为中心，在 {parsed.max_minutes} 分钟{mode.label}范围内"
             f"未找到符合条件的「{parsed.category}」。",
             "",
-            "建议：可以适当放宽步行时间上限，或换一个更宽泛的关键词再试一次。",
+            "建议：可以适当放宽时间上限，或换一个更宽泛的关键词再试一次。",
         ]
         if notes:
             lines.append("")
             lines.append("**说明**：" + "；".join(notes))
         return "\n".join(lines)
 
+    mode_clause = f"{mode.label} {parsed.max_minutes} 分钟"
     lines = [
-        f"根据你提供的起点（{parsed.origin}），以 {parsed.max_minutes} 分钟步行时间为限，"
+        f"根据你提供的起点（{parsed.origin}），以{mode_clause}为限，"
         f"筛选出以下 {len(selected)} 家{parsed.category}：",
         "",
-        "| # | 名称 | 地址 | 步行距离 | 步行时间 | 推荐理由 |",
+        f"| # | 名称 | 地址 | {mode.distance_label} | {mode.time_label} | 推荐理由 |",
         "|---|------|------|---------|---------|---------|",
     ]
     for index, candidate in enumerate(selected, start=1):
         lines.append(
             f"| {index} | {candidate.name} | {candidate.address or '（地址未返回）'} "
-            f"| {_format_distance(candidate.walk_distance)} "
-            f"| 约 {candidate.walk_minutes:.0f} 分钟 "
-            f"| {_reason(candidate, parsed.max_minutes)} |"
+            f"| {_format_distance(candidate.route_distance)} "
+            f"| 约 {candidate.travel_minutes:.0f} 分钟 "
+            f"| {_reason(candidate, parsed.max_minutes, mode)} |"
         )
 
     lines.append("")
-    lines.append("**说明**：步行距离与时间取自高德步行路径规划结果。")
+    lines.append(f"**说明**：距离与时间取自高德{mode.label}路径规划结果。")
     if notes:
         lines.append("；".join(notes) + "。")
     return "\n".join(lines)
@@ -551,15 +824,19 @@ SYSTEM_PROMPT = """你是一个周边地点推荐助手。你必须严格按照 
 
 关键规则（不可违背）：
 1. 只使用高德工具返回的数据，不得使用记忆中的信息。
-2. 步行距离与时间必须来自 maps_direction_walking 的返回值，禁止用直线距离估算。
-3. maps_around_search / maps_text_search 返回的 POI 不含坐标，必须先调
-   maps_search_detail 获取 location，才能调 maps_direction_walking。
-4. 超过用户步行时间上限的地点，不得列入符合条件的结果。
-5. 安静程度、人均消费、排队情况、评分等信息若无数据支撑，不得编造，需标注「未核实」。
-6. 推荐最多 3 个，数量不足时如实说明原因。
-7. 工具调用失败时如实说明失败，不要重试超过 2 次。
+2. 距离与时间必须来自路径规划接口（maps_direction_walking / maps_bicycling /
+   maps_direction_driving / maps_direction_transit_integrated），
+   禁止用直线距离估算。
+3. 出行方式按用户需求选择；用户未说明时默认步行，并在回答中体现所采用的出行方式。
+4. maps_around_search / maps_text_search 返回的 POI 不含坐标，必须先调
+   maps_search_detail 获取 location，才能调路径规划接口。
+5. 超过用户时间上限的地点，不得列入符合条件的结果。
+6. 安静程度、人均消费、排队情况、评分等信息若无数据支撑，不得编造，需标注「未核实」。
+7. 推荐最多 3 个，数量不足时如实说明原因。
+8. 工具调用失败时如实说明失败，不要重试超过 2 次。
 
-最终以 Markdown 表格输出：名称、地址、步行距离、步行时间、推荐理由。
+最终以 Markdown 表格输出：名称、地址、距离、时间、推荐理由。
+表头需体现实际采用的出行方式（如「步行距离 / 步行时间」）。
 """
 
 
@@ -576,7 +853,7 @@ class SkillAgent:
         client: AmapClient,
         skill_instructions: str,
         *,
-        max_tool_rounds: int = 14,
+        max_tool_rounds: int = 16,
     ) -> None:
         self.llm = llm
         self.dispatcher = ToolDispatcher(client)

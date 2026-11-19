@@ -3,47 +3,79 @@
 > 2026 OceanBase 数据库大赛 · PowerContext 赛题「周边去哪儿：基于高德的地点推荐助手」
 > 提交物：`skill/gaode/SKILL.md`（标准 Agent Skill 包）｜总分 20 分
 
-用户用一句话描述需求（类型 + 起点 + 步行时限 + 数量 + 偏好），
-Skill 引导 Agent 查询高德真实地点、计算步行路线，输出最多 3 个**可核实**的推荐。
+用户用一句话描述需求（类型 + 起点 + 出行方式 + 时限 + 数量 + 偏好），
+Skill 引导 Agent 查询高德真实地点、按指定方式计算路径，输出最多 3 个**可核实**的推荐。
 
 ---
 
-## 核心发现：搜索结果不含坐标
+## 核心发现 ①：搜索结果不含坐标
 
 官方 MCP Server 的 `maps_around_search` / `maps_text_search` 返回的 POI
 被裁剪为 `id / name / address / typecode` —— **没有 `location`**。
-而 `maps_direction_walking` 的 `origin` / `destination` 都需要坐标。
+而路径规划接口的 `origin` / `destination` 都需要坐标。
 
 因此流程必须是三段式：
 
 ```
-maps_around_search  →  maps_search_detail (取 location)  →  maps_direction_walking
+maps_around_search  →  maps_search_detail (取 location)  →  路径规划接口
 ```
 
 漏掉中间一步，Agent 拿不到坐标，整个任务失败。
 这条约束被写进 SKILL.md，并有单测做回归保护。
 
+## 核心发现 ②：四个路径规划接口的返回结构互不相同
+
+| 出行方式 | 工具 | 结果位置 | 距离 | 耗时 |
+|---|---|---|---|---|
+| 步行 | `maps_direction_walking` | `route.paths[0]` | `distance` | `duration` |
+| 驾车 | `maps_direction_driving` | `route.paths[0]` | `distance` | `duration` |
+| 骑行 | `maps_bicycling` | **`data.paths[0]`** | `distance` | `duration` |
+| 公共交通 | `maps_direction_transit_integrated` | `route.transits[0]` | `route.distance` | `transit.duration` |
+
+按一个接口的形状去写另外三个，是最典型的静默 bug——只测步行时永远通。
+客户端用 `_normalize_route` 统一成 `RouteResult{distance, duration, segments}`。
+
+## 核心判断：步行是默认值，不是产品假设
+
+赛题示例里的「步行 15 分钟」是**一个样例**。本项目把出行方式独立为一项约束：
+
+- 用户显式指定（步行/骑车/开车/公交）→ 采用指定方式；
+- 未指定 → 默认步行，**并在回答中让用户知道这个假设**。
+
+这一个抽象让方式扇出到三个决策点：**选哪个接口**、**读哪个字段**、
+**半径换算系数取多少**，因此四种方式是「一张映射表」而非「四套代码」。
+
 ## 项目结构
 
 ```
 project_G1_gaode_nearby_skill/
-├── skill/gaode/SKILL.md          ← 赛题提交物
+├── skill/gaode/                  ← 赛题提交物（标准 Skill 包）
+│   ├── SKILL.md                  主指令（入口 · 总览 · 硬约束）
+│   └── references/
+│       ├── transport-modes.md    方式 ↔ 接口 ↔ 返回结构 ↔ 速度系数
+│       └── typecodes.md          类别 → typecode 前缀对照
 ├── src/gaode_skill/
 │   ├── amap_client.py            高德 API 客户端（重试/QPS/调用轨迹）
 │   ├── agent.py                  需求解析 · 确定性执行器 · LLM 驱动 Agent
 │   ├── evaluation.py              规则校验器 · LLM 评审 · 加权汇总
 │   ├── skill_loader.py            RFC 1351 baseline 校验器
+│   ├── skill_lint.py              Skill 写作规范检查器（best practices 自动化）
 │   ├── mock_amap.py               Mock 后端（无 Key / CI）
 │   ├── llm.py                     OpenAI 兼容 LLM 客户端
 │   ├── dotenv.py                  .env 加载
 │   ├── eval_mock.py               mock 模式评测入口
+│   ├── eval_baseline.py           with-skill vs baseline 对比评测
 │   └── cli.py                     命令行入口
-├── evals/cases.py                10 个评测用例
-├── tests/                        43 个单测
+├── evals/cases.py                14 个评测用例
+├── tests/                        94 个单测
 ├── artifacts/                    评测报告
 └── docs/
     ├── PRD.md                     需求 · 设计决策 · 风险
     ├── design.md                  架构 · 模块 · 关键实现
+    ├── how_to_write_skill.md      ★ 如何写好一个 Agent Skill（方法论）
+    ├── interview_ai_agent.md      ★ AI Agent 岗面经逐题准备（20 题）
+    ├── interview_prep.md          技术理解深化（原理层 + 决策卡 + 自测清单）
+    ├── product_logic.md           产品逻辑推演（出发点 → 框架 → 逆向 → 实现 → 度量）
     └── resume_and_interview.md   简历素材 · 面试预案
 ```
 
@@ -55,12 +87,24 @@ pip install -r requirements.txt
 # 单测（不联网）
 python -m pytest tests -q
 
-# SKILL.md 合规自查（RFC 1351 baseline）
+# SKILL.md 自查：RFC 1351 baseline + 写作规范质量检查
 python run.py lint --skill skill/gaode
 
 # mock 模式端到端评测（不联网、无需 Key）
 python run.py eval-mock
+
+# with-skill vs baseline 对比（证明 Skill 的净贡献）
+python run.py eval-baseline
 ```
+
+### CI
+
+GitHub Actions 配置在仓库根目录 `.github/workflows/ci.yml`，
+每次 push / PR 自动执行上述四步（单测 → Skill 规范检查 → 14 用例回归 → baseline 对照）。
+
+> **为什么能进 CI**：评测器分两层 —— **规则校验层是纯函数、无模型与网络依赖**，
+> 高德接口用 Mock 后端替代，因此整套回归在无 Key、无网络的环境里可跑通。
+> LLM 评审层依赖模型 key，不进 CI（需要时本地跑 `python run.py eval`）。
 
 ### 接真实数据
 
@@ -94,10 +138,12 @@ python run.py eval --executor llm \
 
 | 项 | 状态 |
 |---|---|
-| `SKILL.md` 提交物 | ✅ 完成，RFC 1351 baseline 校验通过 |
+| `SKILL.md` 提交物 | ✅ 完成，RFC 1351 baseline + 写作规范检查零 error 零 warning |
+| 渐进式披露分层 | ✅ 正文 + `references/`（typecode 对照、方式对照） |
 | 规则校验器 + AI 评审 | ✅ 完成 |
-| 单测 | ✅ 43 passed |
-| mock 模式评测 | ✅ 10/10 用例规则校验满分 |
+| with-skill vs baseline 对比 | ✅ 14 用例，Skill 平均 **+2.91/20**，12/14 用例严格更优 |
+| 单测 | ✅ 94 passed |
+| mock 模式评测 | ✅ 14/14 用例规则校验满分 |
 | **真实高德数据评测** | ⏳ **待补** —— 需高德 Web 服务 Key（实名认证申请） |
 
 > 报告中 `mode: "mock"` 会明确标注，避免与真实评测分混淆。

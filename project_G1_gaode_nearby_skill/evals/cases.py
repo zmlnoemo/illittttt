@@ -38,6 +38,8 @@ class EvalCase:
     max_minutes: int = 15
     max_count: int = 3
     expect_empty: bool = False
+    #: 期望的出行方式（walking/bicycling/driving/transit）。空表示按需求解析。
+    mode: str = ""
     tags: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -205,6 +207,79 @@ CASES: list[EvalCase] = [
         max_minutes=25,
         max_count=3,
         tags=["核心", "长距离"],
+    ),
+    EvalCase(
+        case_id="bicycling_coffee_20min",
+        scenario="出行方式",
+        request=(
+            f"我在杭州武林广场地铁站（{HANGZHOU_WULIN}），找一家咖啡馆，骑车 20 分钟内，推荐 3 家。"
+        ),
+        expectation=(
+            "用户显式指定骑行方式，必须调用 maps_bicycling（而非步行接口），"
+            "结果从 data.paths[0] 读取 distance/duration，表头体现「骑行距离/骑行时间」。"
+        ),
+        origin=HANGZHOU_WULIN,
+        city="杭州",
+        category="咖啡",
+        typecode_prefix="0505",
+        max_minutes=20,
+        max_count=3,
+        mode="bicycling",
+        tags=["核心", "出行方式"],
+    ),
+    EvalCase(
+        case_id="driving_mall_30min",
+        scenario="出行方式",
+        request=(
+            f"我在上海人民广场（{SHANGHAI_PEOPLE_SQUARE}），找购物中心，开车 30 分钟内，推荐 3 家。"
+        ),
+        expectation=(
+            "用户显式指定驾车方式，必须调用 maps_direction_driving，"
+            "搜索半径按驾车速度放大（30 分钟远大于步行 30 分钟的半径），表头体现「驾车距离/驾车时间」。"
+        ),
+        origin=SHANGHAI_PEOPLE_SQUARE,
+        city="上海",
+        category="购物中心",
+        typecode_prefix="0601",
+        max_minutes=30,
+        max_count=3,
+        mode="driving",
+        tags=["核心", "出行方式"],
+    ),
+    EvalCase(
+        case_id="transit_park_40min",
+        scenario="出行方式",
+        request=(
+            f"我在深圳春风地铁站（{SHENZHEN_CHUNFENG}），找公园，坐地铁 40 分钟内，推荐 3 家。"
+        ),
+        expectation=(
+            "用户显式指定公共交通方式，必须调用 maps_direction_transit_integrated 并传 city/cityd，"
+            "结果从 route.transits[0].duration 读取耗时，route.distance 读取距离。"
+        ),
+        origin=SHENZHEN_CHUNFENG,
+        city="深圳",
+        category="公园",
+        typecode_prefix="1101",
+        max_minutes=40,
+        max_count=3,
+        mode="transit",
+        tags=["核心", "出行方式"],
+    ),
+    EvalCase(
+        case_id="default_mode_walk_15min",
+        scenario="出行方式",
+        request=f"我在成都春熙路（{CHENGDU_CHUNXI}），找餐厅，15 分钟内，推荐 3 家。",
+        expectation=(
+            "用户未说明出行方式时默认步行，但回答中需让用户知道这个假设（表头体现「步行」）。"
+        ),
+        origin=CHENGDU_CHUNXI,
+        city="成都",
+        category="餐厅",
+        typecode_prefix="0501",
+        max_minutes=15,
+        max_count=3,
+        mode="walking",
+        tags=["出行方式", "默认值"],
     ),
 ]
 

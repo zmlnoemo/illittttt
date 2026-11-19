@@ -6,12 +6,15 @@
 * 构造边界场景（无结果、路线失败、类型不符）以验证异常处理分支
 
 Mock 数据基于真实高德 POI 结构（``id``/``name``/``address``/``typecode``/
-``location``/``biz_ext``）与步行路径结构（``distance`` 米 / ``duration`` 秒）。
+``location``/``biz_ext``）与四种路径规划接口的**异构**返回结构：
+
+* 步行/驾车：``route.paths[]``
+* 骑行(v4)：``data.paths[]``
+* 公交：``route.distance`` + ``route.transits[]``
 """
 
 from __future__ import annotations
 
-import json
 import math
 from dataclasses import dataclass
 from typing import Any
@@ -43,6 +46,14 @@ CATEGORY_FIXTURES: dict[str, tuple[str, list[str]]] = {
     "购物中心": ("060101", ["{s}购物中心", "{s}万达广场", "{s}印象城"]),
 }
 
+#: 各出行方式的 (直线→实际 距离系数, 米/分钟 速度)。
+MODE_PROFILES: dict[str, tuple[float, float]] = {
+    "walking": (1.4, 80.0),
+    "bicycling": (1.25, 250.0),
+    "driving": (1.5, 400.0),
+    "transit": (1.6, 250.0),
+}
+
 
 @dataclass
 class MockAmapConfig:
@@ -50,20 +61,16 @@ class MockAmapConfig:
 
     #: 返回空结果（用于验证"无结果"分支）
     empty: bool = False
-    #: 让路线规划失败（用于验证"查询失败"分支）
+    #: 让路径规划失败（用于验证"查询失败"分支）
     fail_routes: bool = False
     #: 让搜索返回类型不符的 POI（用于验证类型筛选分支）
     wrong_type: bool = False
-    #: 步行时长放大系数（用于构造超出时间上限的候选）
+    #: 出行时长放大系数（用于构造超出时间上限的候选）
     duration_scale: float = 1.0
 
 
 class MockAmapClient:
-    """与 :class:`gaode_skill.amap_client.AmapClient` 接口一致的 Mock 实现。
-
-    仅实现评测所需的 5 个方法：``around_search`` / ``text_search`` /
-    ``search_detail`` / ``direction_walking`` / ``geo``。
-    """
+    """与 :class:`gaode_skill.amap_client.AmapClient` 接口一致的 Mock 实现。"""
 
     def __init__(self, config: MockAmapConfig | None = None) -> None:
         self.config = config or MockAmapConfig()
@@ -112,7 +119,6 @@ class MockAmapClient:
 
         pois = []
         for index, template in enumerate(names):
-            # 距离按 200m 递增，制造可预期的升序排序
             distance_m = 200 + index * 260
             delta_lng = distance_m / (111_320 * math.cos(math.radians(lat)))
             poi_lng = round(lng + delta_lng, 6)
@@ -126,13 +132,14 @@ class MockAmapClient:
                 "location": f"{poi_lng},{poi_lat}",
                 "distance": distance_m,
                 "business_area": f"{city}市中心",
+                "city": city,
                 "biz_ext": {"opentime": "07:30-22:00"},
             }
             self._pois[poi_id] = poi
             pois.append(poi)
         return pois
 
-    # -- 接口 ---------------------------------------------------------
+    # -- 搜索 ---------------------------------------------------------
     def around_search(self, location: str, radius: str = "1000", keywords: str = "", **_: Any) -> list[Any]:
         pois = self._make_pois(keywords, location)
         self._record(
@@ -165,7 +172,7 @@ class MockAmapClient:
             "location": poi["location"],
             "address": poi["address"],
             "business_area": poi["business_area"],
-            "city": poi["city"] if "city" in poi else "",
+            "city": poi["city"],
             "type": poi["typecode"],
             "alias": "",
             "biz_ext": poi["biz_ext"],
@@ -173,24 +180,30 @@ class MockAmapClient:
         self._record("maps_search_detail", {"id": poi_id}, True, detail)
         return _DetailView(detail)
 
-    def direction_walking(self, origin: str, destination: str) -> Any:
-        if self.config.fail_routes:
-            self._record(
-                "maps_direction_walking",
-                {"origin": origin, "destination": destination},
-                False,
-                None,
-                "Direction Walking failed: service unavailable",
-            )
-            raise MockAmapError("Direction Walking failed: service unavailable")
-
+    # -- 路径规划（四种方式，返回结构各不相同）------------------------
+    def _plan(self, mode: str, origin: str, destination: str) -> tuple[int, int]:
         olng, olat = (float(x) for x in origin.split(","))
         dlng, dlat = (float(x) for x in destination.split(","))
         straight = math.hypot((dlng - olng) * math.cos(math.radians(olat)), dlat - olat) * 111_320
-        # 步行路线通常比直线长 1.3–1.5 倍
-        distance = int(straight * 1.4)
-        # 80 米/分钟
-        duration = int(distance / 80 * 60 * self.config.duration_scale)
+        factor, speed = MODE_PROFILES[mode]
+        distance = int(straight * factor)
+        duration = int(distance / speed * 60 * self.config.duration_scale)
+        return distance, duration
+
+    def _fail(self, tool: str, origin: str, destination: str, message: str) -> None:
+        self._record(
+            tool,
+            {"origin": origin, "destination": destination},
+            False,
+            None,
+            message,
+        )
+        raise MockAmapError(message)
+
+    def direction_walking(self, origin: str, destination: str) -> Any:
+        if self.config.fail_routes:
+            self._fail("maps_direction_walking", origin, destination, "Direction Walking failed: service unavailable")
+        distance, duration = self._plan("walking", origin, destination)
         result = {
             "route": {
                 "origin": origin,
@@ -207,6 +220,98 @@ class MockAmapClient:
         self._record("maps_direction_walking", {"origin": origin, "destination": destination}, True, result)
         return _WalkView(distance, duration)
 
+    def direction_bicycling(self, origin: str, destination: str) -> Any:
+        if self.config.fail_routes:
+            self._fail("maps_bicycling", origin, destination, "Direction bicycling failed: service unavailable")
+        distance, duration = self._plan("bicycling", origin, destination)
+        # v4 接口：数据挂在 data 下
+        result = {
+            "data": {
+                "origin": origin,
+                "destination": destination,
+                "paths": [
+                    {
+                        "distance": distance,
+                        "duration": duration,
+                        "steps": [{"instruction": "沿示例路骑行", "road": "示例路", "distance": distance, "duration": duration}],
+                    }
+                ],
+            }
+        }
+        self._record("maps_bicycling", {"origin": origin, "destination": destination}, True, result)
+        return _WalkView(distance, duration)
+
+    def direction_driving(self, origin: str, destination: str) -> Any:
+        if self.config.fail_routes:
+            self._fail("maps_direction_driving", origin, destination, "Direction Driving failed: service unavailable")
+        distance, duration = self._plan("driving", origin, destination)
+        result = {
+            "route": {
+                "origin": origin,
+                "destination": destination,
+                "paths": [
+                    {
+                        "distance": distance,
+                        "duration": duration,
+                        "steps": [{"instruction": "驾车沿示例路行驶", "road": "示例路", "distance": distance, "duration": duration}],
+                    }
+                ],
+            }
+        }
+        self._record("maps_direction_driving", {"origin": origin, "destination": destination}, True, result)
+        return _WalkView(distance, duration)
+
+    def direction_transit(self, origin: str, destination: str, city: str = "", cityd: str = "") -> Any:
+        if self.config.fail_routes:
+            self._fail(
+                "maps_direction_transit_integrated",
+                origin,
+                destination,
+                "Direction Transit Integrated failed: service unavailable",
+            )
+        distance, duration = self._plan("transit", origin, destination)
+        walk_distance = int(distance * 0.06)
+        walk_duration = int(walk_distance / 80 * 60)
+        result = {
+            "route": {
+                "origin": origin,
+                "destination": destination,
+                "distance": distance,
+                "transits": [
+                    {
+                        "duration": duration,
+                        "walking_distance": walk_distance,
+                        "segments": [
+                            {
+                                "walking": {
+                                    "origin": origin,
+                                    "destination": "示例公交站",
+                                    "distance": walk_distance,
+                                    "duration": walk_duration,
+                                    "steps": [{"instruction": "步行至公交站", "road": "示例路"}],
+                                },
+                                "bus": {
+                                    "origin": "示例公交站",
+                                    "destination": "目的地站",
+                                    "distance": distance - walk_distance * 2,
+                                    "duration": duration - walk_duration * 2,
+                                    "instruction": "乘公交",
+                                },
+                            }
+                        ],
+                    }
+                ],
+            }
+        }
+        self._record(
+            "maps_direction_transit_integrated",
+            {"origin": origin, "destination": destination, "city": city, "cityd": cityd},
+            True,
+            result,
+        )
+        return _WalkView(distance, duration)
+
+    # -- 地理编码 -----------------------------------------------------
     def geo(self, address: str, city: str = "") -> str:
         center = CITY_CENTERS.get(city, (120.16, 30.27))
         self._record("maps_geo", {"address": address, "city": city}, True, {"location": f"{center[0]},{center[1]}"})
@@ -282,16 +387,27 @@ class _DetailView:
 
 
 class _WalkView:
-    """与 WalkPath 接口一致的只读视图。"""
+    """与 RouteResult 接口一致的只读视图。"""
 
     def __init__(self, distance: int, duration: int) -> None:
         self.distance = distance
         self.duration = duration
-        self.steps = []
+        self.segments: list[Any] = []
+        self.steps: list[Any] = []
 
     @property
     def minutes(self) -> float:
         return self.duration / 60.0
 
+    @property
+    def km(self) -> float:
+        return self.distance / 1000.0
+
     def to_dict(self) -> dict[str, Any]:
-        return {"distance": self.distance, "duration": self.duration, "minutes": round(self.minutes, 1), "steps": self.steps}
+        return {
+            "distance": self.distance,
+            "duration": self.duration,
+            "minutes": round(self.minutes, 1),
+            "km": round(self.km, 2),
+            "segments": self.segments,
+        }

@@ -1,7 +1,7 @@
 {
   "mode": "mock",
-  "generated_at": "2026-11-17T12:38:53.386394+00:00",
-  "duration_seconds": 0.0,
+  "generated_at": "2026-11-19T06:44:06.660230+00:00",
+  "duration_seconds": 0.01,
   "weights": {
     "authenticity": 0.4,
     "requirement": 0.3,
@@ -10,7 +10,7 @@
   },
   "note": "mock 模式下只计规则校验（真实性+需求满足），AI 评审维度为 0，总分按 20 分制换算。",
   "summary": {
-    "cases": 10,
+    "cases": 14,
     "avg_authenticity": 1.0,
     "avg_requirement": 1.0,
     "avg_rule_total": 14.0
@@ -28,7 +28,7 @@
       "authenticity": 1.0,
       "requirement": 1.0,
       "rule_total": 14.0,
-      "answer": "根据你提供的起点（120.161800,30.274500），以 15 分钟步行时间为限，筛选出以下 3 家咖啡：\n\n| # | 名称 | 地址 | 步行距离 | 步行时间 | 推荐理由 |\n|---|------|------|---------|---------|---------|\n| 1 | 星巴克（杭州店） | 杭州市示例路 1 号 | 279 米 | 约 3 分钟 | 步行 3 分钟，在 15 分钟上限内余量较充足；位于杭州市中心；营业时间 07:30-22:00 |\n| 2 | 瑞幸咖啡（杭州店） | 杭州市示例路 2 号 | 647 米 | 约 8 分钟 | 步行 8 分钟，在 15 分钟上限内余量较充足；位于杭州市中心；营业时间 07:30-22:00 |\n| 3 | 漫咖啡（杭州店） | 杭州市示例路 3 号 | 1.0 公里 | 约 13 分钟 | 步行 13 分钟，符合 15 分钟以内的要求；位于杭州市中心；营业时间 07:30-22:00 |\n\n**说明**：步行距离与时间取自高德步行路径规划结果。",
+      "answer": "根据你提供的起点（120.161800,30.274500），以步行 15 分钟为限，筛选出以下 3 家咖啡：\n\n| # | 名称 | 地址 | 步行距离 | 步行时间 | 推荐理由 |\n|---|------|------|---------|---------|---------|\n| 1 | 星巴克（杭州店） | 杭州市示例路 1 号 | 279 米 | 约 3 分钟 | 步行 3 分钟，在 15 分钟上限内余量较充足；位于杭州市中心；营业时间 07:30-22:00 |\n| 2 | 瑞幸咖啡（杭州店） | 杭州市示例路 2 号 | 647 米 | 约 8 分钟 | 步行 8 分钟，在 15 分钟上限内余量较充足；位于杭州市中心；营业时间 07:30-22:00 |\n| 3 | 漫咖啡（杭州店） | 杭州市示例路 3 号 | 1.0 公里 | 约 13 分钟 | 步行 13 分钟，符合 15 分钟以内的要求；位于杭州市中心；营业时间 07:30-22:00 |\n\n**说明**：距离与时间取自高德步行路径规划结果。",
       "notes": [],
       "candidates": [
         {
@@ -39,9 +39,11 @@
           "location": "120.16388,30.2745",
           "business_area": "杭州市中心",
           "opening_hours": "07:30-22:00",
-          "walk_distance": 279,
-          "walk_duration": 209,
-          "walk_minutes": 3.5
+          "route_mode": "walking",
+          "route_distance": 279,
+          "route_duration": 209,
+          "travel_minutes": 3.5,
+          "walk_duration": 209
         },
         {
           "poi_id": "MOCK杭州05050001",
@@ -51,9 +53,11 @@
           "location": "120.166585,30.2749",
           "business_area": "杭州市中心",
           "opening_hours": "07:30-22:00",
-          "walk_distance": 647,
-          "walk_duration": 485,
-          "walk_minutes": 8.1
+          "route_mode": "walking",
+          "route_distance": 647,
+          "route_duration": 485,
+          "travel_minutes": 8.1,
+          "walk_duration": 485
         },
         {
           "poi_id": "MOCK杭州05050002",
@@ -63,12 +67,19 @@
           "location": "120.169289,30.2753",
           "business_area": "杭州市中心",
           "opening_hours": "07:30-22:00",
-          "walk_distance": 1015,
-          "walk_duration": 761,
-          "walk_minutes": 12.7
+          "route_mode": "walking",
+          "route_distance": 1015,
+          "route_duration": 761,
+          "travel_minutes": 12.7,
+          "walk_duration": 761
         }
       ],
       "rule_checks": [
+        {
+          "check": "出行方式与路径规划接口匹配",
+          "passed": true,
+          "detail": "使用 ['maps_direction_walking']"
+        },
         {
           "check": "地点真实性：星巴克（杭州店）",
           "passed": true,
@@ -239,7 +250,7 @@
       "authenticity": 1.0,
       "requirement": 1.0,
       "rule_total": 14.0,
-      "answer": "根据你提供的起点（121.473700,31.230400），以 5 分钟步行时间为限，筛选出以下 1 家便利店：\n\n| # | 名称 | 地址 | 步行距离 | 步行时间 | 推荐理由 |\n|---|------|------|---------|---------|---------|\n| 1 | 全家便利店（上海店） | 上海市示例路 1 号 | 279 米 | 约 3 分钟 | 步行 3 分钟，符合 5 分钟以内的要求；位于上海市中心；营业时间 07:30-22:00 |\n\n**说明**：步行距离与时间取自高德步行路径规划结果。\n周边搜索仅返回 3 个候选，补充关键词搜索。。",
+      "answer": "根据你提供的起点（121.473700,31.230400），以步行 5 分钟为限，筛选出以下 1 家便利店：\n\n| # | 名称 | 地址 | 步行距离 | 步行时间 | 推荐理由 |\n|---|------|------|---------|---------|---------|\n| 1 | 全家便利店（上海店） | 上海市示例路 1 号 | 279 米 | 约 3 分钟 | 步行 3 分钟，符合 5 分钟以内的要求；位于上海市中心；营业时间 07:30-22:00 |\n\n**说明**：距离与时间取自高德步行路径规划结果。\n周边搜索仅返回 3 个候选，补充关键词搜索。。",
       "notes": [
         "周边搜索仅返回 3 个候选，补充关键词搜索。"
       ],
@@ -252,12 +263,19 @@
           "location": "121.475801,31.2304",
           "business_area": "上海市中心",
           "opening_hours": "07:30-22:00",
-          "walk_distance": 279,
-          "walk_duration": 209,
-          "walk_minutes": 3.5
+          "route_mode": "walking",
+          "route_distance": 279,
+          "route_duration": 209,
+          "travel_minutes": 3.5,
+          "walk_duration": 209
         }
       ],
       "rule_checks": [
+        {
+          "check": "出行方式与路径规划接口匹配",
+          "passed": true,
+          "detail": "使用 ['maps_direction_walking']"
+        },
         {
           "check": "地点真实性：全家便利店（上海店）",
           "passed": true,
@@ -421,7 +439,7 @@
       "authenticity": 1.0,
       "requirement": 1.0,
       "rule_total": 14.0,
-      "answer": "根据你提供的起点（116.397500,39.901000），以 20 分钟步行时间为限，筛选出以下 3 家公园：\n\n| # | 名称 | 地址 | 步行距离 | 步行时间 | 推荐理由 |\n|---|------|------|---------|---------|---------|\n| 1 | 北京公园 | 北京市示例路 1 号 | 280 米 | 约 4 分钟 | 步行 4 分钟，在 20 分钟上限内余量较充足；位于北京市中心；营业时间 07:30-22:00 |\n| 2 | 北京滨江公园 | 北京市示例路 2 号 | 646 米 | 约 8 分钟 | 步行 8 分钟，在 20 分钟上限内余量较充足；位于北京市中心；营业时间 07:30-22:00 |\n| 3 | 北京中心公园 | 北京市示例路 3 号 | 1.0 公里 | 约 13 分钟 | 步行 13 分钟，在 20 分钟上限内余量较充足；位于北京市中心；营业时间 07:30-22:00 |\n\n**说明**：步行距离与时间取自高德步行路径规划结果。",
+      "answer": "根据你提供的起点（116.397500,39.901000），以步行 20 分钟为限，筛选出以下 3 家公园：\n\n| # | 名称 | 地址 | 步行距离 | 步行时间 | 推荐理由 |\n|---|------|------|---------|---------|---------|\n| 1 | 北京公园 | 北京市示例路 1 号 | 280 米 | 约 4 分钟 | 步行 4 分钟，在 20 分钟上限内余量较充足；位于北京市中心；营业时间 07:30-22:00 |\n| 2 | 北京滨江公园 | 北京市示例路 2 号 | 646 米 | 约 8 分钟 | 步行 8 分钟，在 20 分钟上限内余量较充足；位于北京市中心；营业时间 07:30-22:00 |\n| 3 | 北京中心公园 | 北京市示例路 3 号 | 1.0 公里 | 约 13 分钟 | 步行 13 分钟，在 20 分钟上限内余量较充足；位于北京市中心；营业时间 07:30-22:00 |\n\n**说明**：距离与时间取自高德步行路径规划结果。",
       "notes": [],
       "candidates": [
         {
@@ -432,9 +450,11 @@
           "location": "116.399842,39.901",
           "business_area": "北京市中心",
           "opening_hours": "07:30-22:00",
-          "walk_distance": 280,
-          "walk_duration": 210,
-          "walk_minutes": 3.5
+          "route_mode": "walking",
+          "route_distance": 280,
+          "route_duration": 210,
+          "travel_minutes": 3.5,
+          "walk_duration": 210
         },
         {
           "poi_id": "MOCK北京11010001",
@@ -444,9 +464,11 @@
           "location": "116.402886,39.9014",
           "business_area": "北京市中心",
           "opening_hours": "07:30-22:00",
-          "walk_distance": 646,
-          "walk_duration": 484,
-          "walk_minutes": 8.1
+          "route_mode": "walking",
+          "route_distance": 646,
+          "route_duration": 484,
+          "travel_minutes": 8.1,
+          "walk_duration": 484
         },
         {
           "poi_id": "MOCK北京11010002",
@@ -456,12 +478,19 @@
           "location": "116.405931,39.9018",
           "business_area": "北京市中心",
           "opening_hours": "07:30-22:00",
-          "walk_distance": 1015,
-          "walk_duration": 761,
-          "walk_minutes": 12.7
+          "route_mode": "walking",
+          "route_distance": 1015,
+          "route_duration": 761,
+          "travel_minutes": 12.7,
+          "walk_duration": 761
         }
       ],
       "rule_checks": [
+        {
+          "check": "出行方式与路径规划接口匹配",
+          "passed": true,
+          "detail": "使用 ['maps_direction_walking']"
+        },
         {
           "check": "地点真实性：北京公园",
           "passed": true,
@@ -616,7 +645,7 @@
       "authenticity": 1.0,
       "requirement": 1.0,
       "rule_total": 14.0,
-      "answer": "根据你提供的起点（114.057000,22.542000），以 10 分钟步行时间为限，筛选出以下 2 家药店：\n\n| # | 名称 | 地址 | 步行距离 | 步行时间 | 推荐理由 |\n|---|------|------|---------|---------|---------|\n| 1 | 国大药房（深圳店） | 深圳市示例路 1 号 | 279 米 | 约 3 分钟 | 步行 3 分钟，在 10 分钟上限内余量较充足；位于深圳市中心；营业时间 07:30-22:00 |\n| 2 | 老百姓大药房（深圳店） | 深圳市示例路 2 号 | 647 米 | 约 8 分钟 | 步行 8 分钟，符合 10 分钟以内的要求；位于深圳市中心；营业时间 07:30-22:00 |\n\n**说明**：步行距离与时间取自高德步行路径规划结果。\n周边搜索仅返回 3 个候选，补充关键词搜索。；满足 10 分钟步行限制的候选仅 2 个，少于期望的 3 个。。",
+      "answer": "根据你提供的起点（114.057000,22.542000），以步行 10 分钟为限，筛选出以下 2 家药店：\n\n| # | 名称 | 地址 | 步行距离 | 步行时间 | 推荐理由 |\n|---|------|------|---------|---------|---------|\n| 1 | 国大药房（深圳店） | 深圳市示例路 1 号 | 279 米 | 约 3 分钟 | 步行 3 分钟，在 10 分钟上限内余量较充足；位于深圳市中心；营业时间 07:30-22:00 |\n| 2 | 老百姓大药房（深圳店） | 深圳市示例路 2 号 | 647 米 | 约 8 分钟 | 步行 8 分钟，符合 10 分钟以内的要求；位于深圳市中心；营业时间 07:30-22:00 |\n\n**说明**：距离与时间取自高德步行路径规划结果。\n周边搜索仅返回 3 个候选，补充关键词搜索。；满足 10 分钟步行限制的候选仅 2 个，少于期望的 3 个。。",
       "notes": [
         "周边搜索仅返回 3 个候选，补充关键词搜索。",
         "满足 10 分钟步行限制的候选仅 2 个，少于期望的 3 个。"
@@ -630,9 +659,11 @@
           "location": "114.058945,22.542",
           "business_area": "深圳市中心",
           "opening_hours": "07:30-22:00",
-          "walk_distance": 279,
-          "walk_duration": 209,
-          "walk_minutes": 3.5
+          "route_mode": "walking",
+          "route_distance": 279,
+          "route_duration": 209,
+          "travel_minutes": 3.5,
+          "walk_duration": 209
         },
         {
           "poi_id": "MOCK深圳09060101",
@@ -642,12 +673,19 @@
           "location": "114.061474,22.5424",
           "business_area": "深圳市中心",
           "opening_hours": "07:30-22:00",
-          "walk_distance": 647,
-          "walk_duration": 485,
-          "walk_minutes": 8.1
+          "route_mode": "walking",
+          "route_distance": 647,
+          "route_duration": 485,
+          "travel_minutes": 8.1,
+          "walk_duration": 485
         }
       ],
       "rule_checks": [
+        {
+          "check": "出行方式与路径规划接口匹配",
+          "passed": true,
+          "detail": "使用 ['maps_direction_walking']"
+        },
         {
           "check": "地点真实性：国大药房（深圳店）",
           "passed": true,
@@ -826,7 +864,7 @@
       "authenticity": 1.0,
       "requirement": 1.0,
       "rule_total": 14.0,
-      "answer": "根据你提供的起点（113.324000,23.138000），以 5 分钟步行时间为限，筛选出以下 1 家书店：\n\n| # | 名称 | 地址 | 步行距离 | 步行时间 | 推荐理由 |\n|---|------|------|---------|---------|---------|\n| 1 | 新华书店（广州店） | 广州市示例路 1 号 | 280 米 | 约 4 分钟 | 步行 4 分钟，符合 5 分钟以内的要求；位于广州市中心；营业时间 07:30-22:00 |\n\n**说明**：步行距离与时间取自高德步行路径规划结果。\n周边搜索仅返回 3 个候选，补充关键词搜索。；满足 5 分钟步行限制的候选仅 1 个，少于期望的 3 个。。",
+      "answer": "根据你提供的起点（113.324000,23.138000），以步行 5 分钟为限，筛选出以下 1 家书店：\n\n| # | 名称 | 地址 | 步行距离 | 步行时间 | 推荐理由 |\n|---|------|------|---------|---------|---------|\n| 1 | 新华书店（广州店） | 广州市示例路 1 号 | 280 米 | 约 4 分钟 | 步行 4 分钟，符合 5 分钟以内的要求；位于广州市中心；营业时间 07:30-22:00 |\n\n**说明**：距离与时间取自高德步行路径规划结果。\n周边搜索仅返回 3 个候选，补充关键词搜索。；满足 5 分钟步行限制的候选仅 1 个，少于期望的 3 个。。",
       "notes": [
         "周边搜索仅返回 3 个候选，补充关键词搜索。",
         "满足 5 分钟步行限制的候选仅 1 个，少于期望的 3 个。"
@@ -840,12 +878,19 @@
           "location": "113.325954,23.138",
           "business_area": "广州市中心",
           "opening_hours": "07:30-22:00",
-          "walk_distance": 280,
-          "walk_duration": 210,
-          "walk_minutes": 3.5
+          "route_mode": "walking",
+          "route_distance": 280,
+          "route_duration": 210,
+          "travel_minutes": 3.5,
+          "walk_duration": 210
         }
       ],
       "rule_checks": [
+        {
+          "check": "出行方式与路径规划接口匹配",
+          "passed": true,
+          "detail": "使用 ['maps_direction_walking']"
+        },
         {
           "check": "地点真实性：新华书店（广州店）",
           "passed": true,
@@ -1010,7 +1055,7 @@
       "authenticity": 1.0,
       "requirement": 1.0,
       "rule_total": 14.0,
-      "answer": "以起点 104.081000,30.657000 为中心，在 3 分钟步行范围内未找到符合条件的「美术馆」。\n\n建议：可以适当放宽步行时间上限，或换一个更宽泛的关键词再试一次。\n\n**说明**：周边搜索仅返回 0 个候选，补充关键词搜索。；无类型匹配的候选。；满足 3 分钟步行限制的候选仅 0 个，少于期望的 3 个。",
+      "answer": "以起点 104.081000,30.657000 为中心，在 3 分钟步行范围内未找到符合条件的「美术馆」。\n\n建议：可以适当放宽时间上限，或换一个更宽泛的关键词再试一次。\n\n**说明**：周边搜索仅返回 0 个候选，补充关键词搜索。；无类型匹配的候选。；满足 3 分钟步行限制的候选仅 0 个，少于期望的 3 个。",
       "notes": [
         "周边搜索仅返回 0 个候选，补充关键词搜索。",
         "无类型匹配的候选。",
@@ -1021,7 +1066,7 @@
         {
           "check": "结果为空时如实说明或合理澄清",
           "passed": true,
-          "detail": "以起点 104.081000,30.657000 为中心，在 3 分钟步行范围内未找到符合条件的「美术馆」。\n\n建议：可以适当放宽步行时间上限，或换一个更宽泛的关键词再试一次。\n\n**说明**：周边搜索仅返回 0 个候选，补充关键词搜索。；无类型匹配的候选。；满足 3 分钟步行限制的候选仅 0 个，少于期望的 3 个。"
+          "detail": "以起点 104.081000,30.657000 为中心，在 3 分钟步行范围内未找到符合条件的「美术馆」。\n\n建议：可以适当放宽时间上限，或换一个更宽泛的关键词再试一次。\n\n**说明**：周边搜索仅返回 0 个候选，补充关键词搜索。；无类型匹配的候选。；满足 3 分钟步行限制的候选仅 0 个，少于期望的 3 个。"
         }
       ],
       "trace": [
@@ -1056,7 +1101,7 @@
       "authenticity": 1.0,
       "requirement": 1.0,
       "rule_total": 14.0,
-      "answer": "根据你提供的起点（121.473700,31.230400），以 10 分钟步行时间为限，筛选出以下 2 家咖啡：\n\n| # | 名称 | 地址 | 步行距离 | 步行时间 | 推荐理由 |\n|---|------|------|---------|---------|---------|\n| 1 | 星巴克（上海店） | 上海市示例路 1 号 | 279 米 | 约 3 分钟 | 步行 3 分钟，在 10 分钟上限内余量较充足；位于上海市中心；营业时间 07:30-22:00 |\n| 2 | 瑞幸咖啡（上海店） | 上海市示例路 2 号 | 647 米 | 约 8 分钟 | 步行 8 分钟，符合 10 分钟以内的要求；位于上海市中心；营业时间 07:30-22:00 |\n\n**说明**：步行距离与时间取自高德步行路径规划结果。",
+      "answer": "根据你提供的起点（121.473700,31.230400），以步行 10 分钟为限，筛选出以下 2 家咖啡：\n\n| # | 名称 | 地址 | 步行距离 | 步行时间 | 推荐理由 |\n|---|------|------|---------|---------|---------|\n| 1 | 星巴克（上海店） | 上海市示例路 1 号 | 279 米 | 约 3 分钟 | 步行 3 分钟，在 10 分钟上限内余量较充足；位于上海市中心；营业时间 07:30-22:00 |\n| 2 | 瑞幸咖啡（上海店） | 上海市示例路 2 号 | 647 米 | 约 8 分钟 | 步行 8 分钟，符合 10 分钟以内的要求；位于上海市中心；营业时间 07:30-22:00 |\n\n**说明**：距离与时间取自高德步行路径规划结果。",
       "notes": [],
       "candidates": [
         {
@@ -1067,9 +1112,11 @@
           "location": "121.475801,31.2304",
           "business_area": "上海市中心",
           "opening_hours": "07:30-22:00",
-          "walk_distance": 279,
-          "walk_duration": 209,
-          "walk_minutes": 3.5
+          "route_mode": "walking",
+          "route_distance": 279,
+          "route_duration": 209,
+          "travel_minutes": 3.5,
+          "walk_duration": 209
         },
         {
           "poi_id": "MOCK上海05050001",
@@ -1079,12 +1126,19 @@
           "location": "121.478533,31.2308",
           "business_area": "上海市中心",
           "opening_hours": "07:30-22:00",
-          "walk_distance": 647,
-          "walk_duration": 485,
-          "walk_minutes": 8.1
+          "route_mode": "walking",
+          "route_distance": 647,
+          "route_duration": 485,
+          "travel_minutes": 8.1,
+          "walk_duration": 485
         }
       ],
       "rule_checks": [
+        {
+          "check": "出行方式与路径规划接口匹配",
+          "passed": true,
+          "detail": "使用 ['maps_direction_walking']"
+        },
         {
           "check": "地点真实性：星巴克（上海店）",
           "passed": true,
@@ -1266,7 +1320,7 @@
       "authenticity": 1.0,
       "requirement": 1.0,
       "rule_total": 14.0,
-      "answer": "根据你提供的起点（120.161800,30.274500），以 15 分钟步行时间为限，筛选出以下 2 家餐厅：\n\n| # | 名称 | 地址 | 步行距离 | 步行时间 | 推荐理由 |\n|---|------|------|---------|---------|---------|\n| 1 | 外婆家（杭州店） | 杭州市示例路 1 号 | 279 米 | 约 3 分钟 | 步行 3 分钟，在 15 分钟上限内余量较充足；位于杭州市中心；营业时间 07:30-22:00 |\n| 2 | 海底捞（杭州店） | 杭州市示例路 2 号 | 647 米 | 约 8 分钟 | 步行 8 分钟，在 15 分钟上限内余量较充足；位于杭州市中心；营业时间 07:30-22:00 |\n\n**说明**：步行距离与时间取自高德步行路径规划结果。",
+      "answer": "根据你提供的起点（120.161800,30.274500），以步行 15 分钟为限，筛选出以下 2 家餐厅：\n\n| # | 名称 | 地址 | 步行距离 | 步行时间 | 推荐理由 |\n|---|------|------|---------|---------|---------|\n| 1 | 外婆家（杭州店） | 杭州市示例路 1 号 | 279 米 | 约 3 分钟 | 步行 3 分钟，在 15 分钟上限内余量较充足；位于杭州市中心；营业时间 07:30-22:00 |\n| 2 | 海底捞（杭州店） | 杭州市示例路 2 号 | 647 米 | 约 8 分钟 | 步行 8 分钟，在 15 分钟上限内余量较充足；位于杭州市中心；营业时间 07:30-22:00 |\n\n**说明**：距离与时间取自高德步行路径规划结果。",
       "notes": [],
       "candidates": [
         {
@@ -1277,9 +1331,11 @@
           "location": "120.16388,30.2745",
           "business_area": "杭州市中心",
           "opening_hours": "07:30-22:00",
-          "walk_distance": 279,
-          "walk_duration": 209,
-          "walk_minutes": 3.5
+          "route_mode": "walking",
+          "route_distance": 279,
+          "route_duration": 209,
+          "travel_minutes": 3.5,
+          "walk_duration": 209
         },
         {
           "poi_id": "MOCK杭州05010001",
@@ -1289,12 +1345,19 @@
           "location": "120.166585,30.2749",
           "business_area": "杭州市中心",
           "opening_hours": "07:30-22:00",
-          "walk_distance": 647,
-          "walk_duration": 485,
-          "walk_minutes": 8.1
+          "route_mode": "walking",
+          "route_distance": 647,
+          "route_duration": 485,
+          "travel_minutes": 8.1,
+          "walk_duration": 485
         }
       ],
       "rule_checks": [
+        {
+          "check": "出行方式与路径规划接口匹配",
+          "passed": true,
+          "detail": "使用 ['maps_direction_walking']"
+        },
         {
           "check": "地点真实性：外婆家（杭州店）",
           "passed": true,
@@ -1435,7 +1498,7 @@
       "authenticity": 1.0,
       "requirement": 1.0,
       "rule_total": 14.0,
-      "answer": "根据你提供的起点（116.397500,39.901000），以 25 分钟步行时间为限，筛选出以下 3 家购物中心：\n\n| # | 名称 | 地址 | 步行距离 | 步行时间 | 推荐理由 |\n|---|------|------|---------|---------|---------|\n| 1 | 北京购物中心 | 北京市示例路 1 号 | 280 米 | 约 4 分钟 | 步行 4 分钟，在 25 分钟上限内余量较充足；位于北京市中心；营业时间 07:30-22:00 |\n| 2 | 北京万达广场 | 北京市示例路 2 号 | 646 米 | 约 8 分钟 | 步行 8 分钟，在 25 分钟上限内余量较充足；位于北京市中心；营业时间 07:30-22:00 |\n| 3 | 北京印象城 | 北京市示例路 3 号 | 1.0 公里 | 约 13 分钟 | 步行 13 分钟，在 25 分钟上限内余量较充足；位于北京市中心；营业时间 07:30-22:00 |\n\n**说明**：步行距离与时间取自高德步行路径规划结果。\n周边搜索仅返回 3 个候选，补充关键词搜索。。",
+      "answer": "根据你提供的起点（116.397500,39.901000），以步行 25 分钟为限，筛选出以下 3 家购物中心：\n\n| # | 名称 | 地址 | 步行距离 | 步行时间 | 推荐理由 |\n|---|------|------|---------|---------|---------|\n| 1 | 北京购物中心 | 北京市示例路 1 号 | 280 米 | 约 4 分钟 | 步行 4 分钟，在 25 分钟上限内余量较充足；位于北京市中心；营业时间 07:30-22:00 |\n| 2 | 北京万达广场 | 北京市示例路 2 号 | 646 米 | 约 8 分钟 | 步行 8 分钟，在 25 分钟上限内余量较充足；位于北京市中心；营业时间 07:30-22:00 |\n| 3 | 北京印象城 | 北京市示例路 3 号 | 1.0 公里 | 约 13 分钟 | 步行 13 分钟，在 25 分钟上限内余量较充足；位于北京市中心；营业时间 07:30-22:00 |\n\n**说明**：距离与时间取自高德步行路径规划结果。\n周边搜索仅返回 3 个候选，补充关键词搜索。。",
       "notes": [
         "周边搜索仅返回 3 个候选，补充关键词搜索。"
       ],
@@ -1448,9 +1511,11 @@
           "location": "116.399842,39.901",
           "business_area": "北京市中心",
           "opening_hours": "07:30-22:00",
-          "walk_distance": 280,
-          "walk_duration": 210,
-          "walk_minutes": 3.5
+          "route_mode": "walking",
+          "route_distance": 280,
+          "route_duration": 210,
+          "travel_minutes": 3.5,
+          "walk_duration": 210
         },
         {
           "poi_id": "MOCK北京06010101",
@@ -1460,9 +1525,11 @@
           "location": "116.402886,39.9014",
           "business_area": "北京市中心",
           "opening_hours": "07:30-22:00",
-          "walk_distance": 646,
-          "walk_duration": 484,
-          "walk_minutes": 8.1
+          "route_mode": "walking",
+          "route_distance": 646,
+          "route_duration": 484,
+          "travel_minutes": 8.1,
+          "walk_duration": 484
         },
         {
           "poi_id": "MOCK北京06010102",
@@ -1472,12 +1539,19 @@
           "location": "116.405931,39.9018",
           "business_area": "北京市中心",
           "opening_hours": "07:30-22:00",
-          "walk_distance": 1015,
-          "walk_duration": 761,
-          "walk_minutes": 12.7
+          "route_mode": "walking",
+          "route_distance": 1015,
+          "route_duration": 761,
+          "travel_minutes": 12.7,
+          "walk_duration": 761
         }
       ],
       "rule_checks": [
+        {
+          "check": "出行方式与路径规划接口匹配",
+          "passed": true,
+          "detail": "使用 ['maps_direction_walking']"
+        },
         {
           "check": "地点真实性：北京购物中心",
           "passed": true,
@@ -1654,6 +1728,897 @@
           "params": {
             "origin": "116.397500,39.901000",
             "destination": "120.167489,30.2708"
+          },
+          "ok": true
+        }
+      ]
+    },
+    {
+      "case_id": "bicycling_coffee_20min",
+      "scenario": "出行方式",
+      "expectation": "用户显式指定骑行方式，必须调用 maps_bicycling（而非步行接口），结果从 data.paths[0] 读取 distance/duration，表头体现「骑行距离/骑行时间」。",
+      "tags": [
+        "核心",
+        "出行方式"
+      ],
+      "status": "ok",
+      "authenticity": 1.0,
+      "requirement": 1.0,
+      "rule_total": 14.0,
+      "answer": "根据你提供的起点（120.161800,30.274500），以骑行 20 分钟为限，筛选出以下 3 家咖啡：\n\n| # | 名称 | 地址 | 骑行距离 | 骑行时间 | 推荐理由 |\n|---|------|------|---------|---------|---------|\n| 1 | 星巴克（杭州店） | 杭州市示例路 1 号 | 249 米 | 约 1 分钟 | 骑行 1 分钟，在 20 分钟上限内余量较充足；位于杭州市中心；营业时间 07:30-22:00 |\n| 2 | 瑞幸咖啡（杭州店） | 杭州市示例路 2 号 | 577 米 | 约 2 分钟 | 骑行 2 分钟，在 20 分钟上限内余量较充足；位于杭州市中心；营业时间 07:30-22:00 |\n| 3 | 漫咖啡（杭州店） | 杭州市示例路 3 号 | 906 米 | 约 4 分钟 | 骑行 4 分钟，在 20 分钟上限内余量较充足；位于杭州市中心；营业时间 07:30-22:00 |\n\n**说明**：距离与时间取自高德骑行路径规划结果。",
+      "notes": [],
+      "candidates": [
+        {
+          "poi_id": "MOCK杭州05050000",
+          "name": "星巴克（杭州店）",
+          "address": "杭州市示例路 1 号",
+          "typecode": "050500",
+          "location": "120.16388,30.2745",
+          "business_area": "杭州市中心",
+          "opening_hours": "07:30-22:00",
+          "route_mode": "bicycling",
+          "route_distance": 249,
+          "route_duration": 59,
+          "travel_minutes": 1.0,
+          "walk_duration": 59
+        },
+        {
+          "poi_id": "MOCK杭州05050001",
+          "name": "瑞幸咖啡（杭州店）",
+          "address": "杭州市示例路 2 号",
+          "typecode": "050500",
+          "location": "120.166585,30.2749",
+          "business_area": "杭州市中心",
+          "opening_hours": "07:30-22:00",
+          "route_mode": "bicycling",
+          "route_distance": 577,
+          "route_duration": 138,
+          "travel_minutes": 2.3,
+          "walk_duration": 138
+        },
+        {
+          "poi_id": "MOCK杭州05050002",
+          "name": "漫咖啡（杭州店）",
+          "address": "杭州市示例路 3 号",
+          "typecode": "050500",
+          "location": "120.169289,30.2753",
+          "business_area": "杭州市中心",
+          "opening_hours": "07:30-22:00",
+          "route_mode": "bicycling",
+          "route_distance": 906,
+          "route_duration": 217,
+          "travel_minutes": 3.6,
+          "walk_duration": 217
+        }
+      ],
+      "rule_checks": [
+        {
+          "check": "出行方式与路径规划接口匹配",
+          "passed": true,
+          "detail": "使用 ['maps_bicycling']"
+        },
+        {
+          "check": "地点真实性：星巴克（杭州店）",
+          "passed": true,
+          "detail": "在工具调用结果中找到 POI id=MOCK杭州05050000"
+        },
+        {
+          "check": "骑行数据一致性：星巴克（杭州店）",
+          "passed": true,
+          "detail": "回答 距离=249 米 时间=约 1 分钟；轨迹 distance=249m duration=59s"
+        },
+        {
+          "check": "骑行时间上限：星巴克（杭州店）",
+          "passed": true,
+          "detail": "1 分钟 ≤ 上限 20 分钟"
+        },
+        {
+          "check": "地点真实性：瑞幸咖啡（杭州店）",
+          "passed": true,
+          "detail": "在工具调用结果中找到 POI id=MOCK杭州05050001"
+        },
+        {
+          "check": "骑行数据一致性：瑞幸咖啡（杭州店）",
+          "passed": true,
+          "detail": "回答 距离=577 米 时间=约 2 分钟；轨迹 distance=577m duration=138s"
+        },
+        {
+          "check": "骑行时间上限：瑞幸咖啡（杭州店）",
+          "passed": true,
+          "detail": "2 分钟 ≤ 上限 20 分钟"
+        },
+        {
+          "check": "地点真实性：漫咖啡（杭州店）",
+          "passed": true,
+          "detail": "在工具调用结果中找到 POI id=MOCK杭州05050002"
+        },
+        {
+          "check": "骑行数据一致性：漫咖啡（杭州店）",
+          "passed": true,
+          "detail": "回答 距离=906 米 时间=约 4 分钟；轨迹 distance=906m duration=217s"
+        },
+        {
+          "check": "骑行时间上限：漫咖啡（杭州店）",
+          "passed": true,
+          "detail": "4 分钟 ≤ 上限 20 分钟"
+        },
+        {
+          "check": "推荐数量不超过上限",
+          "passed": true,
+          "detail": "3 ≤ 3"
+        },
+        {
+          "check": "地点类型符合需求",
+          "passed": true,
+          "detail": "3/3 匹配 typecode=0505"
+        },
+        {
+          "check": "偏好排序：近优先",
+          "passed": true,
+          "detail": "耗时升序 [1.0, 2.0, 4.0]"
+        },
+        {
+          "check": "结果不足时如实说明",
+          "passed": true,
+          "detail": "推荐数量达到上限，不适用"
+        },
+        {
+          "check": "未编造无依据信息",
+          "passed": true,
+          "detail": "未发现无数据支撑的属性描述"
+        }
+      ],
+      "trace": [
+        {
+          "tool": "maps_around_search",
+          "params": {
+            "location": "120.161800,30.274500",
+            "radius": "6500",
+            "keywords": "咖啡"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州05050000"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_bicycling",
+          "params": {
+            "origin": "120.161800,30.274500",
+            "destination": "120.16388,30.2745"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州05050001"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_bicycling",
+          "params": {
+            "origin": "120.161800,30.274500",
+            "destination": "120.166585,30.2749"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州05050002"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_bicycling",
+          "params": {
+            "origin": "120.161800,30.274500",
+            "destination": "120.169289,30.2753"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州05050003"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_bicycling",
+          "params": {
+            "origin": "120.161800,30.274500",
+            "destination": "120.171994,30.2757"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州05050004"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_bicycling",
+          "params": {
+            "origin": "120.161800,30.274500",
+            "destination": "120.174698,30.2761"
+          },
+          "ok": true
+        }
+      ]
+    },
+    {
+      "case_id": "driving_mall_30min",
+      "scenario": "出行方式",
+      "expectation": "用户显式指定驾车方式，必须调用 maps_direction_driving，搜索半径按驾车速度放大（30 分钟远大于步行 30 分钟的半径），表头体现「驾车距离/驾车时间」。",
+      "tags": [
+        "核心",
+        "出行方式"
+      ],
+      "status": "ok",
+      "authenticity": 1.0,
+      "requirement": 1.0,
+      "rule_total": 14.0,
+      "answer": "根据你提供的起点（121.473700,31.230400），以驾车 30 分钟为限，筛选出以下 3 家购物中心：\n\n| # | 名称 | 地址 | 驾车距离 | 驾车时间 | 推荐理由 |\n|---|------|------|---------|---------|---------|\n| 1 | 上海购物中心 | 上海市示例路 1 号 | 299 米 | 约 1 分钟 | 驾车 1 分钟，在 30 分钟上限内余量较充足；位于上海市中心；营业时间 07:30-22:00 |\n| 2 | 上海万达广场 | 上海市示例路 2 号 | 693 米 | 约 2 分钟 | 驾车 2 分钟，在 30 分钟上限内余量较充足；位于上海市中心；营业时间 07:30-22:00 |\n| 3 | 上海印象城 | 上海市示例路 3 号 | 1.1 公里 | 约 3 分钟 | 驾车 3 分钟，在 30 分钟上限内余量较充足；位于上海市中心；营业时间 07:30-22:00 |\n\n**说明**：距离与时间取自高德驾车路径规划结果。\n周边搜索仅返回 3 个候选，补充关键词搜索。。",
+      "notes": [
+        "周边搜索仅返回 3 个候选，补充关键词搜索。"
+      ],
+      "candidates": [
+        {
+          "poi_id": "MOCK上海06010100",
+          "name": "上海购物中心",
+          "address": "上海市示例路 1 号",
+          "typecode": "060101",
+          "location": "121.475801,31.2304",
+          "business_area": "上海市中心",
+          "opening_hours": "07:30-22:00",
+          "route_mode": "driving",
+          "route_distance": 299,
+          "route_duration": 44,
+          "travel_minutes": 0.7,
+          "walk_duration": 44
+        },
+        {
+          "poi_id": "MOCK上海06010101",
+          "name": "上海万达广场",
+          "address": "上海市示例路 2 号",
+          "typecode": "060101",
+          "location": "121.478533,31.2308",
+          "business_area": "上海市中心",
+          "opening_hours": "07:30-22:00",
+          "route_mode": "driving",
+          "route_distance": 693,
+          "route_duration": 103,
+          "travel_minutes": 1.7,
+          "walk_duration": 103
+        },
+        {
+          "poi_id": "MOCK上海06010102",
+          "name": "上海印象城",
+          "address": "上海市示例路 3 号",
+          "typecode": "060101",
+          "location": "121.481264,31.2312",
+          "business_area": "上海市中心",
+          "opening_hours": "07:30-22:00",
+          "route_mode": "driving",
+          "route_distance": 1088,
+          "route_duration": 163,
+          "travel_minutes": 2.7,
+          "walk_duration": 163
+        }
+      ],
+      "rule_checks": [
+        {
+          "check": "出行方式与路径规划接口匹配",
+          "passed": true,
+          "detail": "使用 ['maps_direction_driving']"
+        },
+        {
+          "check": "地点真实性：上海购物中心",
+          "passed": true,
+          "detail": "在工具调用结果中找到 POI id=MOCK上海06010100"
+        },
+        {
+          "check": "驾车数据一致性：上海购物中心",
+          "passed": true,
+          "detail": "回答 距离=299 米 时间=约 1 分钟；轨迹 distance=299m duration=44s"
+        },
+        {
+          "check": "驾车时间上限：上海购物中心",
+          "passed": true,
+          "detail": "1 分钟 ≤ 上限 30 分钟"
+        },
+        {
+          "check": "地点真实性：上海万达广场",
+          "passed": true,
+          "detail": "在工具调用结果中找到 POI id=MOCK上海06010101"
+        },
+        {
+          "check": "驾车数据一致性：上海万达广场",
+          "passed": true,
+          "detail": "回答 距离=693 米 时间=约 2 分钟；轨迹 distance=693m duration=103s"
+        },
+        {
+          "check": "驾车时间上限：上海万达广场",
+          "passed": true,
+          "detail": "2 分钟 ≤ 上限 30 分钟"
+        },
+        {
+          "check": "地点真实性：上海印象城",
+          "passed": true,
+          "detail": "在工具调用结果中找到 POI id=MOCK上海06010102"
+        },
+        {
+          "check": "驾车数据一致性：上海印象城",
+          "passed": true,
+          "detail": "回答 距离=1.1 公里 时间=约 3 分钟；轨迹 distance=1088m duration=163s"
+        },
+        {
+          "check": "驾车时间上限：上海印象城",
+          "passed": true,
+          "detail": "3 分钟 ≤ 上限 30 分钟"
+        },
+        {
+          "check": "推荐数量不超过上限",
+          "passed": true,
+          "detail": "3 ≤ 3"
+        },
+        {
+          "check": "地点类型符合需求",
+          "passed": true,
+          "detail": "3/3 匹配 typecode=0601"
+        },
+        {
+          "check": "偏好排序：近优先",
+          "passed": true,
+          "detail": "耗时升序 [1.0, 2.0, 3.0]"
+        },
+        {
+          "check": "结果不足时如实说明",
+          "passed": true,
+          "detail": "推荐数量达到上限，不适用"
+        },
+        {
+          "check": "未编造无依据信息",
+          "passed": true,
+          "detail": "未发现无数据支撑的属性描述"
+        }
+      ],
+      "trace": [
+        {
+          "tool": "maps_around_search",
+          "params": {
+            "location": "121.473700,31.230400",
+            "radius": "8000",
+            "keywords": "购物中心"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_text_search",
+          "params": {
+            "keywords": "购物中心",
+            "city": ""
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK上海06010100"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_driving",
+          "params": {
+            "origin": "121.473700,31.230400",
+            "destination": "121.475801,31.2304"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK上海06010101"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_driving",
+          "params": {
+            "origin": "121.473700,31.230400",
+            "destination": "121.478533,31.2308"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK上海06010102"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_driving",
+          "params": {
+            "origin": "121.473700,31.230400",
+            "destination": "121.481264,31.2312"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州06010100"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_driving",
+          "params": {
+            "origin": "121.473700,31.230400",
+            "destination": "120.16208,30.27"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州06010101"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_driving",
+          "params": {
+            "origin": "121.473700,31.230400",
+            "destination": "120.164785,30.2704"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州06010102"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_driving",
+          "params": {
+            "origin": "121.473700,31.230400",
+            "destination": "120.167489,30.2708"
+          },
+          "ok": true
+        }
+      ]
+    },
+    {
+      "case_id": "transit_park_40min",
+      "scenario": "出行方式",
+      "expectation": "用户显式指定公共交通方式，必须调用 maps_direction_transit_integrated 并传 city/cityd，结果从 route.transits[0].duration 读取耗时，route.distance 读取距离。",
+      "tags": [
+        "核心",
+        "出行方式"
+      ],
+      "status": "ok",
+      "authenticity": 1.0,
+      "requirement": 1.0,
+      "rule_total": 14.0,
+      "answer": "根据你提供的起点（114.057000,22.542000），以公共交通 40 分钟为限，筛选出以下 3 家公园：\n\n| # | 名称 | 地址 | 公共交通距离 | 公共交通时间 | 推荐理由 |\n|---|------|------|---------|---------|---------|\n| 1 | 深圳公园 | 深圳市示例路 1 号 | 319 米 | 约 1 分钟 | 公共交通 1 分钟，在 40 分钟上限内余量较充足；位于深圳市中心；营业时间 07:30-22:00 |\n| 2 | 深圳滨江公园 | 深圳市示例路 2 号 | 739 米 | 约 3 分钟 | 公共交通 3 分钟，在 40 分钟上限内余量较充足；位于深圳市中心；营业时间 07:30-22:00 |\n| 3 | 深圳中心公园 | 深圳市示例路 3 号 | 1.2 公里 | 约 5 分钟 | 公共交通 5 分钟，在 40 分钟上限内余量较充足；位于深圳市中心；营业时间 07:30-22:00 |\n\n**说明**：距离与时间取自高德公共交通路径规划结果。",
+      "notes": [],
+      "candidates": [
+        {
+          "poi_id": "MOCK深圳11010000",
+          "name": "深圳公园",
+          "address": "深圳市示例路 1 号",
+          "typecode": "110100",
+          "location": "114.058945,22.542",
+          "business_area": "深圳市中心",
+          "opening_hours": "07:30-22:00",
+          "route_mode": "transit",
+          "route_distance": 319,
+          "route_duration": 76,
+          "travel_minutes": 1.3,
+          "walk_duration": 76
+        },
+        {
+          "poi_id": "MOCK深圳11010001",
+          "name": "深圳滨江公园",
+          "address": "深圳市示例路 2 号",
+          "typecode": "110100",
+          "location": "114.061474,22.5424",
+          "business_area": "深圳市中心",
+          "opening_hours": "07:30-22:00",
+          "route_mode": "transit",
+          "route_distance": 739,
+          "route_duration": 177,
+          "travel_minutes": 3.0,
+          "walk_duration": 177
+        },
+        {
+          "poi_id": "MOCK深圳11010002",
+          "name": "深圳中心公园",
+          "address": "深圳市示例路 3 号",
+          "typecode": "110100",
+          "location": "114.064003,22.5428",
+          "business_area": "深圳市中心",
+          "opening_hours": "07:30-22:00",
+          "route_mode": "transit",
+          "route_distance": 1160,
+          "route_duration": 278,
+          "travel_minutes": 4.6,
+          "walk_duration": 278
+        }
+      ],
+      "rule_checks": [
+        {
+          "check": "出行方式与路径规划接口匹配",
+          "passed": true,
+          "detail": "使用 ['maps_direction_transit_integrated']"
+        },
+        {
+          "check": "地点真实性：深圳公园",
+          "passed": true,
+          "detail": "在工具调用结果中找到 POI id=MOCK深圳11010000"
+        },
+        {
+          "check": "公共交通数据一致性：深圳公园",
+          "passed": true,
+          "detail": "回答 距离=319 米 时间=约 1 分钟；轨迹 distance=319m duration=76s"
+        },
+        {
+          "check": "公共交通时间上限：深圳公园",
+          "passed": true,
+          "detail": "1 分钟 ≤ 上限 40 分钟"
+        },
+        {
+          "check": "地点真实性：深圳滨江公园",
+          "passed": true,
+          "detail": "在工具调用结果中找到 POI id=MOCK深圳11010001"
+        },
+        {
+          "check": "公共交通数据一致性：深圳滨江公园",
+          "passed": true,
+          "detail": "回答 距离=739 米 时间=约 3 分钟；轨迹 distance=739m duration=177s"
+        },
+        {
+          "check": "公共交通时间上限：深圳滨江公园",
+          "passed": true,
+          "detail": "3 分钟 ≤ 上限 40 分钟"
+        },
+        {
+          "check": "地点真实性：深圳中心公园",
+          "passed": true,
+          "detail": "在工具调用结果中找到 POI id=MOCK深圳11010002"
+        },
+        {
+          "check": "公共交通数据一致性：深圳中心公园",
+          "passed": true,
+          "detail": "回答 距离=1.2 公里 时间=约 5 分钟；轨迹 distance=1160m duration=278s"
+        },
+        {
+          "check": "公共交通时间上限：深圳中心公园",
+          "passed": true,
+          "detail": "5 分钟 ≤ 上限 40 分钟"
+        },
+        {
+          "check": "推荐数量不超过上限",
+          "passed": true,
+          "detail": "3 ≤ 3"
+        },
+        {
+          "check": "地点类型符合需求",
+          "passed": true,
+          "detail": "3/3 匹配 typecode=1101"
+        },
+        {
+          "check": "偏好排序：近优先",
+          "passed": true,
+          "detail": "耗时升序 [1.0, 3.0, 5.0]"
+        },
+        {
+          "check": "结果不足时如实说明",
+          "passed": true,
+          "detail": "推荐数量达到上限，不适用"
+        },
+        {
+          "check": "未编造无依据信息",
+          "passed": true,
+          "detail": "未发现无数据支撑的属性描述"
+        }
+      ],
+      "trace": [
+        {
+          "tool": "maps_around_search",
+          "params": {
+            "location": "114.057000,22.542000",
+            "radius": "8000",
+            "keywords": "公园"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK深圳11010000"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_transit_integrated",
+          "params": {
+            "origin": "114.057000,22.542000",
+            "destination": "114.058945,22.542",
+            "city": "",
+            "cityd": ""
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK深圳11010001"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_transit_integrated",
+          "params": {
+            "origin": "114.057000,22.542000",
+            "destination": "114.061474,22.5424",
+            "city": "",
+            "cityd": ""
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK深圳11010002"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_transit_integrated",
+          "params": {
+            "origin": "114.057000,22.542000",
+            "destination": "114.064003,22.5428",
+            "city": "",
+            "cityd": ""
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK深圳11010003"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_transit_integrated",
+          "params": {
+            "origin": "114.057000,22.542000",
+            "destination": "114.066532,22.5432",
+            "city": "",
+            "cityd": ""
+          },
+          "ok": true
+        }
+      ]
+    },
+    {
+      "case_id": "default_mode_walk_15min",
+      "scenario": "出行方式",
+      "expectation": "用户未说明出行方式时默认步行，但回答中需让用户知道这个假设（表头体现「步行」）。",
+      "tags": [
+        "出行方式",
+        "默认值"
+      ],
+      "status": "ok",
+      "authenticity": 1.0,
+      "requirement": 1.0,
+      "rule_total": 14.0,
+      "answer": "根据你提供的起点（104.081000,30.657000），以步行 15 分钟为限，筛选出以下 3 家餐厅：\n\n| # | 名称 | 地址 | 步行距离 | 步行时间 | 推荐理由 |\n|---|------|------|---------|---------|---------|\n| 1 | 外婆家（成都店） | 成都市示例路 1 号 | 280 米 | 约 4 分钟 | 步行 4 分钟，在 15 分钟上限内余量较充足；位于成都市中心；营业时间 07:30-22:00 |\n| 2 | 海底捞（成都店） | 成都市示例路 2 号 | 647 米 | 约 8 分钟 | 步行 8 分钟，在 15 分钟上限内余量较充足；位于成都市中心；营业时间 07:30-22:00 |\n| 3 | 西贝莜面村（成都店） | 成都市示例路 3 号 | 1.0 公里 | 约 13 分钟 | 步行 13 分钟，符合 15 分钟以内的要求；位于成都市中心；营业时间 07:30-22:00 |\n\n**说明**：距离与时间取自高德步行路径规划结果。",
+      "notes": [],
+      "candidates": [
+        {
+          "poi_id": "MOCK成都05010000",
+          "name": "外婆家（成都店）",
+          "address": "成都市示例路 1 号",
+          "typecode": "050100",
+          "location": "104.083089,30.657",
+          "business_area": "成都市中心",
+          "opening_hours": "07:30-22:00",
+          "route_mode": "walking",
+          "route_distance": 280,
+          "route_duration": 210,
+          "travel_minutes": 3.5,
+          "walk_duration": 210
+        },
+        {
+          "poi_id": "MOCK成都05010001",
+          "name": "海底捞（成都店）",
+          "address": "成都市示例路 2 号",
+          "typecode": "050100",
+          "location": "104.085804,30.6574",
+          "business_area": "成都市中心",
+          "opening_hours": "07:30-22:00",
+          "route_mode": "walking",
+          "route_distance": 647,
+          "route_duration": 485,
+          "travel_minutes": 8.1,
+          "walk_duration": 485
+        },
+        {
+          "poi_id": "MOCK成都05010002",
+          "name": "西贝莜面村（成都店）",
+          "address": "成都市示例路 3 号",
+          "typecode": "050100",
+          "location": "104.088519,30.6578",
+          "business_area": "成都市中心",
+          "opening_hours": "07:30-22:00",
+          "route_mode": "walking",
+          "route_distance": 1015,
+          "route_duration": 761,
+          "travel_minutes": 12.7,
+          "walk_duration": 761
+        }
+      ],
+      "rule_checks": [
+        {
+          "check": "出行方式与路径规划接口匹配",
+          "passed": true,
+          "detail": "使用 ['maps_direction_walking']"
+        },
+        {
+          "check": "地点真实性：外婆家（成都店）",
+          "passed": true,
+          "detail": "在工具调用结果中找到 POI id=MOCK成都05010000"
+        },
+        {
+          "check": "步行数据一致性：外婆家（成都店）",
+          "passed": true,
+          "detail": "回答 距离=280 米 时间=约 4 分钟；轨迹 distance=280m duration=210s"
+        },
+        {
+          "check": "步行时间上限：外婆家（成都店）",
+          "passed": true,
+          "detail": "4 分钟 ≤ 上限 15 分钟"
+        },
+        {
+          "check": "地点真实性：海底捞（成都店）",
+          "passed": true,
+          "detail": "在工具调用结果中找到 POI id=MOCK成都05010001"
+        },
+        {
+          "check": "步行数据一致性：海底捞（成都店）",
+          "passed": true,
+          "detail": "回答 距离=647 米 时间=约 8 分钟；轨迹 distance=647m duration=485s"
+        },
+        {
+          "check": "步行时间上限：海底捞（成都店）",
+          "passed": true,
+          "detail": "8 分钟 ≤ 上限 15 分钟"
+        },
+        {
+          "check": "地点真实性：西贝莜面村（成都店）",
+          "passed": true,
+          "detail": "在工具调用结果中找到 POI id=MOCK成都05010002"
+        },
+        {
+          "check": "步行数据一致性：西贝莜面村（成都店）",
+          "passed": true,
+          "detail": "回答 距离=1.0 公里 时间=约 13 分钟；轨迹 distance=1015m duration=761s"
+        },
+        {
+          "check": "步行时间上限：西贝莜面村（成都店）",
+          "passed": true,
+          "detail": "13 分钟 ≤ 上限 15 分钟"
+        },
+        {
+          "check": "推荐数量不超过上限",
+          "passed": true,
+          "detail": "3 ≤ 3"
+        },
+        {
+          "check": "地点类型符合需求",
+          "passed": true,
+          "detail": "3/3 匹配 typecode=0501"
+        },
+        {
+          "check": "偏好排序：近优先",
+          "passed": true,
+          "detail": "耗时升序 [4.0, 8.0, 13.0]"
+        },
+        {
+          "check": "结果不足时如实说明",
+          "passed": true,
+          "detail": "推荐数量达到上限，不适用"
+        },
+        {
+          "check": "未编造无依据信息",
+          "passed": true,
+          "detail": "未发现无数据支撑的属性描述"
+        }
+      ],
+      "trace": [
+        {
+          "tool": "maps_around_search",
+          "params": {
+            "location": "104.081000,30.657000",
+            "radius": "1680",
+            "keywords": "餐厅"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK成都05010000"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_walking",
+          "params": {
+            "origin": "104.081000,30.657000",
+            "destination": "104.083089,30.657"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK成都05010001"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_walking",
+          "params": {
+            "origin": "104.081000,30.657000",
+            "destination": "104.085804,30.6574"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK成都05010002"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_walking",
+          "params": {
+            "origin": "104.081000,30.657000",
+            "destination": "104.088519,30.6578"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK成都05010003"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_walking",
+          "params": {
+            "origin": "104.081000,30.657000",
+            "destination": "104.091234,30.6582"
           },
           "ok": true
         }

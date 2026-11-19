@@ -13,7 +13,6 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .agent import Candidate, ParsedRequest
-
 # ----------------------------------------------------------------------
 # 答案解析
 # ----------------------------------------------------------------------
@@ -143,11 +142,13 @@ class TraceFacts:
 
     pois: dict[str, dict[str, Any]] = field(default_factory=dict)
     details: dict[str, dict[str, Any]] = field(default_factory=dict)
-    walks: dict[str, dict[str, int]] = field(default_factory=dict)
+    walks: dict[str, dict[str, Any]] = field(default_factory=dict)
     around_calls: int = 0
     text_calls: int = 0
     detail_calls: int = 0
     walk_calls: int = 0
+    route_calls: int = 0
+    route_tools_used: set[str] = field(default_factory=set)
     failed_calls: list[dict[str, Any]] = field(default_factory=list)
 
     def poi_by_name(self, name: str) -> dict[str, Any] | None:
@@ -163,6 +164,11 @@ class TraceFacts:
         return self.details.get(poi_id)
 
     def walk_for(self, poi_id: str) -> dict[str, int] | None:
+        """返回该 POI 的路径规划结果（含距离与耗时），不限出行方式。"""
+        return self.walks.get(poi_id)
+
+    def route_for(self, poi_id: str) -> dict[str, Any] | None:
+        """返回该 POI 的路径规划结果，含 ``mode`` 字段。"""
         return self.walks.get(poi_id)
 
     def to_dict(self) -> dict[str, Any]:
@@ -174,8 +180,56 @@ class TraceFacts:
             "text_calls": self.text_calls,
             "detail_calls": self.detail_calls,
             "walk_calls": self.walk_calls,
+            "route_calls": self.route_calls,
+            "route_tools_used": sorted(self.route_tools_used),
             "failed_calls": self.failed_calls,
         }
+
+
+#: 四种路径规划工具 → 出行方式标识。
+ROUTE_TOOLS = {
+    "maps_direction_walking": "walking",
+    "maps_bicycling": "bicycling",
+    "maps_direction_driving": "driving",
+    "maps_direction_transit_integrated": "transit",
+}
+
+#: 出行方式 → 对应的路径规划工具。
+ROUTE_TOOLS_BY_MODE = {mode: tool for tool, mode in ROUTE_TOOLS.items()}
+
+#: 出行方式 → 中文标签，用于校验项命名。
+MODE_LABELS = {
+    "walking": "步行",
+    "bicycling": "骑行",
+    "driving": "驾车",
+    "transit": "公共交通",
+}
+
+
+def _extract_route(result: dict[str, Any], tool: str) -> tuple[int, int] | None:
+    """从四种异构的路径规划返回体中提取 ``(distance_米, duration_秒)``。
+
+    - 步行/驾车：``route.paths[0]``
+    - 骑行(v4)：``data.paths[0]``
+    - 公交：``route.distance`` + ``route.transits[0].duration``
+    """
+    if tool == "maps_bicycling":
+        paths = (result.get("data") or {}).get("paths") or []
+        if not paths:
+            return None
+        return int(paths[0].get("distance", 0)), int(paths[0].get("duration", 0))
+
+    route = result.get("route") or {}
+    if tool == "maps_direction_transit_integrated":
+        transits = route.get("transits") or []
+        if not transits:
+            return None
+        return int(route.get("distance", 0)), int(transits[0].get("duration", 0))
+
+    paths = route.get("paths") or []
+    if not paths:
+        return None
+    return int(paths[0].get("distance", 0)), int(paths[0].get("duration", 0))
 
 
 def build_trace_facts(trace: list[dict[str, Any]]) -> TraceFacts:
@@ -206,23 +260,28 @@ def build_trace_facts(trace: list[dict[str, Any]]) -> TraceFacts:
             facts.detail_calls += 1
             if isinstance(result, dict):
                 facts.details[str(result.get("id"))] = result
-        elif tool == "maps_direction_walking":
-            facts.walk_calls += 1
-            paths = ((result or {}).get("route") or {}).get("paths") or []
-            if not paths:
+        elif tool in ROUTE_TOOLS:
+            facts.route_calls += 1
+            facts.route_tools_used.add(tool)
+            if tool == "maps_direction_walking":
+                facts.walk_calls += 1
+            if not isinstance(result, dict):
                 continue
-            path = paths[0]
-            origin = (result or {}).get("route", {}).get("origin")
-            destination = (result or {}).get("route", {}).get("destination")
+            extracted = _extract_route(result, tool)
+            if extracted is None:
+                continue
+            distance, duration = extracted
+            destination = (result.get("route") or {}).get("destination") or (
+                (result.get("data") or {}).get("destination")
+            )
             # 用目的地坐标反查 POI id
             poi_id = _poi_id_by_location(facts, str(destination))
             if poi_id:
                 facts.walks[poi_id] = {
-                    "distance": int(path.get("distance", 0)),
-                    "duration": int(path.get("duration", 0)),
+                    "distance": distance,
+                    "duration": duration,
+                    "mode": ROUTE_TOOLS[tool],
                 }
-            if origin:
-                facts.walks.setdefault("_origin", {})
 
     return facts
 
@@ -312,6 +371,29 @@ def evaluate_rules(
     requirement_checks = 0
     requirement_total = 0
 
+    # --- 出行方式一致性（需求满足维度）---
+    # 用户指定了出行方式时，必须使用对应的路径规划接口；
+    # 没指定时，使用任一方式都可接受，但回答需体现出所采用的方式。
+    expected_tool = ROUTE_TOOLS_BY_MODE.get(parsed.mode)
+    used_tools = facts.route_tools_used
+    requirement_total += 1
+    if not used_tools:
+        requirement_checks += 1
+        result.add("出行方式与路径规划接口匹配", True, "轨迹中无路径规划调用（无结果场景，不判错）")
+    elif parsed.mode_explicit and expected_tool and expected_tool not in used_tools:
+        result.add(
+            "出行方式与路径规划接口匹配",
+            False,
+            f"用户要求 {parsed.mode.label}（应调用 {expected_tool}），实际使用了 {sorted(used_tools)}",
+        )
+    else:
+        requirement_checks += 1
+        result.add(
+            "出行方式与路径规划接口匹配",
+            True,
+            f"使用 {sorted(used_tools)}",
+        )
+
     for row in rows:
         # --- 数据真实性 ---
         authentic_total += 2
@@ -336,13 +418,27 @@ def evaluate_rules(
         walk = facts.walk_for(poi_id) if poi_id else None
         claimed_distance = row.distance_meters()
         claimed_minutes = row.duration_minutes()
+        mode_label = MODE_LABELS.get(parsed.mode, "路径")
         if walk is None:
-            authentic_checks += 1
-            result.add(
-                f"步行数据存在性：{row.name}",
-                True,
-                "无对应路线记录（已按未核实处理，不因缺数据判错）",
-            )
+            # 关键区分：**没给数字** vs **给了数字但没有工具数据支撑**。
+            # 前者按未核实处理（不判错）；后者是「未经数据支持的描述」，
+            # 官方规则明确不能作为加分依据——必须判错。
+            if claimed_distance is None and claimed_minutes is None:
+                authentic_checks += 1
+                result.add(
+                    f"{mode_label}数据存在性：{row.name}",
+                    True,
+                    "未给出距离/时间，按未核实处理，不因缺数据判错",
+                )
+            else:
+                # 失败项不计入 authentic_checks（分数是 checks/total）
+                result.add(
+                    f"{mode_label}数据存在性：{row.name}",
+                    False,
+                    f"回答给出了 距离={row.distance_text} 时间={row.duration_text}，"
+                    f"但轨迹中无该地点的{mode_label}路径规划记录——"
+                    f"这些数字没有工具数据支撑",
+                )
         else:
             distance_ok = claimed_distance is None or abs(claimed_distance - walk["distance"]) <= max(
                 50.0, walk["distance"] * tolerance_ratio
@@ -351,14 +447,14 @@ def evaluate_rules(
             if distance_ok and duration_ok:
                 authentic_checks += 1
                 result.add(
-                    f"步行数据一致性：{row.name}",
+                    f"{mode_label}数据一致性：{row.name}",
                     True,
                     f"回答 距离={row.distance_text} 时间={row.duration_text}；"
                     f"轨迹 distance={walk['distance']}m duration={walk['duration']}s",
                 )
             else:
                 result.add(
-                    f"步行数据一致性：{row.name}",
+                    f"{mode_label}数据一致性：{row.name}",
                     False,
                     f"回答 距离={row.distance_text} 时间={row.duration_text}；"
                     f"轨迹 distance={walk['distance']}m duration={walk['duration']}s",
@@ -368,17 +464,17 @@ def evaluate_rules(
         requirement_total += 1
         if claimed_minutes is None:
             requirement_checks += 1
-            result.add(f"步行时间可解析：{row.name}", True, "未给出明确时间，按未核实处理")
+            result.add(f"{mode_label}时间可解析：{row.name}", True, "未给出明确时间，按未核实处理")
         elif claimed_minutes <= parsed.max_minutes + hard_limit_tolerance:
             requirement_checks += 1
             result.add(
-                f"步行时间上限：{row.name}",
+                f"{mode_label}时间上限：{row.name}",
                 True,
                 f"{claimed_minutes:.0f} 分钟 ≤ 上限 {parsed.max_minutes} 分钟",
             )
         else:
             result.add(
-                f"步行时间上限：{row.name}",
+                f"{mode_label}时间上限：{row.name}",
                 False,
                 f"{claimed_minutes:.0f} 分钟超过上限 {parsed.max_minutes} 分钟",
             )

@@ -136,15 +136,53 @@ def main(argv: list[str] | None = None) -> int:
     eval_parser.add_argument("--case", action="append", default=None, help="只跑指定 case_id（可重复）")
     eval_parser.add_argument("--max-points", type=float, default=20.0)
 
-    lint_parser = sub.add_parser("lint", help="按 RFC1351 baseline 校验 SKILL.md")
+    lint_parser = sub.add_parser(
+        "lint",
+        help="校验 SKILL.md：RFC1351 baseline + 写作规范质量检查",
+    )
     lint_parser.add_argument("--skill", required=True)
+    lint_parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="把 warning 也视为失败（用于 CI）",
+    )
 
     args = parser.parse_args(argv)
 
     if args.command == "lint":
         package = validate_skill(Path(args.skill))
         print(json.dumps(package.to_dict(), ensure_ascii=False, indent=2))
-        return 0
+
+        # 质量层检查（best practices 可自动化部分）
+        from .skill_lint import lint_skill
+
+        report = lint_skill(Path(args.skill))
+        print()
+        print("=== 写作规范检查 ===")
+        print(
+            f"正文 {report.metrics['body_lines']} 行 / "
+            f"约 {report.metrics['body_tokens_est']} tokens / "
+            f"description {report.metrics['description_chars']} 字符 / "
+            f"表格 {report.metrics['table_rows']} 行"
+        )
+        for finding in report.findings:
+            # 全部用 ASCII 标记，避免 Windows GBK 控制台编码问题
+            mark = {"error": "[X]", "warning": "[!]", "info": "[i]"}[finding.level]
+            line = f"  {mark} [{finding.code}] {finding.message}"
+            if finding.hint:
+                line += f"\n      -> {finding.hint}"
+            print(line)
+        counts = {
+            "error": len(report.errors),
+            "warning": len(report.warnings),
+            "info": len([f for f in report.findings if f.level == "info"]),
+        }
+        print(f"  合计：{counts['error']} error / {counts['warning']} warning / {counts['info']} info")
+        if report.ok and not (args.strict and report.warnings):
+            # 避免 Windows GBK 控制台编码问题
+            print("  [OK] 通过")
+            return 0
+        return 1
 
     return _run_eval(args)
 

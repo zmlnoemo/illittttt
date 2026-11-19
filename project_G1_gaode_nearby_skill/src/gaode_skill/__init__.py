@@ -5,10 +5,11 @@ from .agent import (
     ExecutionResult,
     ReferenceExecutor,
     SkillAgent,
+    TravelMode,
     parse_request,
     radius_for,
 )
-from .amap_client import AmapClient, AmapError, Poi, PoiDetail, WalkPath
+from .amap_client import AmapClient, AmapError, Poi, PoiDetail, RouteResult
 from .evaluation import (
     CaseScore,
     JudgeResult,
@@ -34,12 +35,13 @@ __all__ = [
     "Poi",
     "PoiDetail",
     "ReferenceExecutor",
+    "RouteResult",
     "RuleResult",
     "SkillAgent",
     "SkillPackage",
     "SkillValidationError",
     "ToolSpec",
-    "WalkPath",
+    "TravelMode",
     "build_trace_facts",
     "compute_total",
     "evaluate_rules",
