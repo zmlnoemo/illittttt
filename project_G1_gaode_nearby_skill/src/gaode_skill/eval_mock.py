@@ -22,6 +22,7 @@ if str(PROJECT_ROOT / "src") not in sys.path:
 
 from gaode_skill.agent import ReferenceExecutor, TravelMode, parse_request  # noqa: E402
 from gaode_skill.evaluation import compute_total, evaluate_rules  # noqa: E402
+from gaode_skill.metrics import compute_process_metrics  # noqa: E402
 from gaode_skill.mock_amap import MockAmapClient, MockAmapConfig  # noqa: E402
 
 sys.path.insert(0, str(PROJECT_ROOT / "evals"))
@@ -100,6 +101,10 @@ def run_mock_eval(out_path: Path) -> dict:
                 "notes": result.notes,
                 "candidates": result.candidates,
                 "rule_checks": rules.checks,
+                # 过程层度量：调用规模 / 成功率 / 耗时 / 方式对齐
+                "process": compute_process_metrics(
+                    client.trace(), expected_mode=parsed.mode.value
+                ).to_dict(),
                 "trace": [
                     {"tool": c["tool"], "params": c["params"], "ok": c["ok"]}
                     for c in client.trace()
@@ -108,6 +113,13 @@ def run_mock_eval(out_path: Path) -> dict:
         )
 
     finished = datetime.now(timezone.utc)
+
+    # ---- 过程层汇总 ----
+    total_calls = sum(c["process"]["tool_calls"] for c in cases_out)
+    total_failed = sum(c["process"]["tool_failed"] for c in cases_out)
+    aligned = [c for c in cases_out if c["process"]["mode_aligned"]]
+    with_route = [c for c in cases_out if c["process"]["has_route_call"]]
+
     report = {
         "mode": "mock",
         "generated_at": finished.isoformat(),
@@ -119,6 +131,19 @@ def run_mock_eval(out_path: Path) -> dict:
             "avg_authenticity": round(sum(c["authenticity"] for c in cases_out) / len(cases_out), 3),
             "avg_requirement": round(sum(c["requirement"] for c in cases_out) / len(cases_out), 3),
             "avg_rule_total": round(sum(c["rule_total"] for c in cases_out) / len(cases_out), 2),
+        },
+        "process_summary": {
+            "total_tool_calls": total_calls,
+            "tool_success_rate": round(
+                (total_calls - total_failed) / total_calls, 4
+            ) if total_calls else 0.0,
+            "mode_aligned_cases": len(aligned),
+            "mode_aligned_total": len(cases_out),
+            "cases_with_route_call": len(with_route),
+            "avg_tool_calls_per_case": round(total_calls / len(cases_out), 2),
+            "avg_elapsed_ms_per_case": round(
+                sum(c["process"]["total_elapsed_ms"] for c in cases_out) / len(cases_out), 1
+            ),
         },
         "cases": cases_out,
     }

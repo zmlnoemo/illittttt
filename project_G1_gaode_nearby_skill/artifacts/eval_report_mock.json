@@ -1,6 +1,6 @@
 {
   "mode": "mock",
-  "generated_at": "2026-11-19T06:44:06.660230+00:00",
+  "generated_at": "2026-11-19T14:44:10.505279+00:00",
   "duration_seconds": 0.01,
   "weights": {
     "authenticity": 0.4,
@@ -14,6 +14,15 @@
     "avg_authenticity": 1.0,
     "avg_requirement": 1.0,
     "avg_rule_total": 14.0
+  },
+  "process_summary": {
+    "total_tool_calls": 141,
+    "tool_success_rate": 1.0,
+    "mode_aligned_cases": 14,
+    "mode_aligned_total": 14,
+    "cases_with_route_call": 12,
+    "avg_tool_calls_per_case": 10.07,
+    "avg_elapsed_ms_per_case": 10.1
   },
   "cases": [
     {
@@ -151,6 +160,28 @@
           "detail": "未发现无数据支撑的属性描述"
         }
       ],
+      "process": {
+        "tool_calls": 11,
+        "tool_kinds": 3,
+        "unique_tools": [
+          "maps_around_search",
+          "maps_direction_walking",
+          "maps_search_detail"
+        ],
+        "tool_ok": 11,
+        "tool_failed": 0,
+        "success_rate": 1.0,
+        "total_elapsed_ms": 11,
+        "max_call_elapsed_ms": 1,
+        "avg_call_elapsed_ms": 1.0,
+        "route_calls": 5,
+        "has_route_call": true,
+        "route_tool_used": "maps_direction_walking",
+        "mode_aligned": true,
+        "search_calls": 1,
+        "detail_calls": 5,
+        "failures": []
+      },
       "trace": [
         {
           "tool": "maps_around_search",
@@ -317,6 +348,29 @@
           "detail": "未发现无数据支撑的属性描述"
         }
       ],
+      "process": {
+        "tool_calls": 14,
+        "tool_kinds": 4,
+        "unique_tools": [
+          "maps_around_search",
+          "maps_direction_walking",
+          "maps_search_detail",
+          "maps_text_search"
+        ],
+        "tool_ok": 14,
+        "tool_failed": 0,
+        "success_rate": 1.0,
+        "total_elapsed_ms": 14,
+        "max_call_elapsed_ms": 1,
+        "avg_call_elapsed_ms": 1.0,
+        "route_calls": 6,
+        "has_route_call": true,
+        "route_tool_used": "maps_direction_walking",
+        "mode_aligned": true,
+        "search_calls": 2,
+        "detail_calls": 6,
+        "failures": []
+      },
       "trace": [
         {
           "tool": "maps_around_search",
@@ -562,6 +616,28 @@
           "detail": "未发现无数据支撑的属性描述"
         }
       ],
+      "process": {
+        "tool_calls": 9,
+        "tool_kinds": 3,
+        "unique_tools": [
+          "maps_around_search",
+          "maps_direction_walking",
+          "maps_search_detail"
+        ],
+        "tool_ok": 9,
+        "tool_failed": 0,
+        "success_rate": 1.0,
+        "total_elapsed_ms": 9,
+        "max_call_elapsed_ms": 1,
+        "avg_call_elapsed_ms": 1.0,
+        "route_calls": 4,
+        "has_route_call": true,
+        "route_tool_used": "maps_direction_walking",
+        "mode_aligned": true,
+        "search_calls": 1,
+        "detail_calls": 4,
+        "failures": []
+      },
       "trace": [
         {
           "tool": "maps_around_search",
@@ -742,6 +818,29 @@
           "detail": "未发现无数据支撑的属性描述"
         }
       ],
+      "process": {
+        "tool_calls": 14,
+        "tool_kinds": 4,
+        "unique_tools": [
+          "maps_around_search",
+          "maps_direction_walking",
+          "maps_search_detail",
+          "maps_text_search"
+        ],
+        "tool_ok": 14,
+        "tool_failed": 0,
+        "success_rate": 1.0,
+        "total_elapsed_ms": 14,
+        "max_call_elapsed_ms": 1,
+        "avg_call_elapsed_ms": 1.0,
+        "route_calls": 6,
+        "has_route_call": true,
+        "route_tool_used": "maps_direction_walking",
+        "mode_aligned": true,
+        "search_calls": 2,
+        "detail_calls": 6,
+        "failures": []
+      },
       "trace": [
         {
           "tool": "maps_around_search",
@@ -932,6 +1031,29 @@
           "detail": "未发现无数据支撑的属性描述"
         }
       ],
+      "process": {
+        "tool_calls": 14,
+        "tool_kinds": 4,
+        "unique_tools": [
+          "maps_around_search",
+          "maps_direction_walking",
+          "maps_search_detail",
+          "maps_text_search"
+        ],
+        "tool_ok": 14,
+        "tool_failed": 0,
+        "success_rate": 1.0,
+        "total_elapsed_ms": 14,
+        "max_call_elapsed_ms": 1,
+        "avg_call_elapsed_ms": 1.0,
+        "route_calls": 6,
+        "has_route_call": true,
+        "route_tool_used": "maps_direction_walking",
+        "mode_aligned": true,
+        "search_calls": 2,
+        "detail_calls": 6,
+        "failures": []
+      },
       "trace": [
         {
           "tool": "maps_around_search",
@@ -1069,6 +1191,27 @@
           "detail": "以起点 104.081000,30.657000 为中心，在 3 分钟步行范围内未找到符合条件的「美术馆」。\n\n建议：可以适当放宽时间上限，或换一个更宽泛的关键词再试一次。\n\n**说明**：周边搜索仅返回 0 个候选，补充关键词搜索。；无类型匹配的候选。；满足 3 分钟步行限制的候选仅 0 个，少于期望的 3 个。"
         }
       ],
+      "process": {
+        "tool_calls": 2,
+        "tool_kinds": 2,
+        "unique_tools": [
+          "maps_around_search",
+          "maps_text_search"
+        ],
+        "tool_ok": 2,
+        "tool_failed": 0,
+        "success_rate": 1.0,
+        "total_elapsed_ms": 2,
+        "max_call_elapsed_ms": 1,
+        "avg_call_elapsed_ms": 1.0,
+        "route_calls": 0,
+        "has_route_call": false,
+        "route_tool_used": "",
+        "mode_aligned": true,
+        "search_calls": 2,
+        "detail_calls": 0,
+        "failures": []
+      },
       "trace": [
         {
           "tool": "maps_around_search",
@@ -1195,6 +1338,28 @@
           "detail": "未发现无数据支撑的属性描述"
         }
       ],
+      "process": {
+        "tool_calls": 11,
+        "tool_kinds": 3,
+        "unique_tools": [
+          "maps_around_search",
+          "maps_direction_walking",
+          "maps_search_detail"
+        ],
+        "tool_ok": 11,
+        "tool_failed": 0,
+        "success_rate": 1.0,
+        "total_elapsed_ms": 11,
+        "max_call_elapsed_ms": 1,
+        "avg_call_elapsed_ms": 1.0,
+        "route_calls": 5,
+        "has_route_call": true,
+        "route_tool_used": "maps_direction_walking",
+        "mode_aligned": true,
+        "search_calls": 1,
+        "detail_calls": 5,
+        "failures": []
+      },
       "trace": [
         {
           "tool": "maps_around_search",
@@ -1306,6 +1471,24 @@
           "detail": "请提供你当前所在的经纬度，或告诉我附近的地标名称（如「武林广场地铁站」），我再为你查询周边推荐。"
         }
       ],
+      "process": {
+        "tool_calls": 0,
+        "tool_kinds": 0,
+        "unique_tools": [],
+        "tool_ok": 0,
+        "tool_failed": 0,
+        "success_rate": 0.0,
+        "total_elapsed_ms": 0,
+        "max_call_elapsed_ms": 0,
+        "avg_call_elapsed_ms": 0.0,
+        "route_calls": 0,
+        "has_route_call": false,
+        "route_tool_used": "",
+        "mode_aligned": true,
+        "search_calls": 0,
+        "detail_calls": 0,
+        "failures": []
+      },
       "trace": []
     },
     {
@@ -1414,6 +1597,28 @@
           "detail": "未发现无数据支撑的属性描述"
         }
       ],
+      "process": {
+        "tool_calls": 9,
+        "tool_kinds": 3,
+        "unique_tools": [
+          "maps_around_search",
+          "maps_direction_walking",
+          "maps_search_detail"
+        ],
+        "tool_ok": 9,
+        "tool_failed": 0,
+        "success_rate": 1.0,
+        "total_elapsed_ms": 9,
+        "max_call_elapsed_ms": 1,
+        "avg_call_elapsed_ms": 1.0,
+        "route_calls": 4,
+        "has_route_call": true,
+        "route_tool_used": "maps_direction_walking",
+        "mode_aligned": true,
+        "search_calls": 1,
+        "detail_calls": 4,
+        "failures": []
+      },
       "trace": [
         {
           "tool": "maps_around_search",
@@ -1623,6 +1828,29 @@
           "detail": "未发现无数据支撑的属性描述"
         }
       ],
+      "process": {
+        "tool_calls": 14,
+        "tool_kinds": 4,
+        "unique_tools": [
+          "maps_around_search",
+          "maps_direction_walking",
+          "maps_search_detail",
+          "maps_text_search"
+        ],
+        "tool_ok": 14,
+        "tool_failed": 0,
+        "success_rate": 1.0,
+        "total_elapsed_ms": 14,
+        "max_call_elapsed_ms": 1,
+        "avg_call_elapsed_ms": 1.0,
+        "route_calls": 6,
+        "has_route_call": true,
+        "route_tool_used": "maps_direction_walking",
+        "mode_aligned": true,
+        "search_calls": 2,
+        "detail_calls": 6,
+        "failures": []
+      },
       "trace": [
         {
           "tool": "maps_around_search",
@@ -1868,6 +2096,28 @@
           "detail": "未发现无数据支撑的属性描述"
         }
       ],
+      "process": {
+        "tool_calls": 11,
+        "tool_kinds": 3,
+        "unique_tools": [
+          "maps_around_search",
+          "maps_bicycling",
+          "maps_search_detail"
+        ],
+        "tool_ok": 11,
+        "tool_failed": 0,
+        "success_rate": 1.0,
+        "total_elapsed_ms": 11,
+        "max_call_elapsed_ms": 1,
+        "avg_call_elapsed_ms": 1.0,
+        "route_calls": 5,
+        "has_route_call": true,
+        "route_tool_used": "maps_bicycling",
+        "mode_aligned": true,
+        "search_calls": 1,
+        "detail_calls": 5,
+        "failures": []
+      },
       "trace": [
         {
           "tool": "maps_around_search",
@@ -2092,6 +2342,29 @@
           "detail": "未发现无数据支撑的属性描述"
         }
       ],
+      "process": {
+        "tool_calls": 14,
+        "tool_kinds": 4,
+        "unique_tools": [
+          "maps_around_search",
+          "maps_direction_driving",
+          "maps_search_detail",
+          "maps_text_search"
+        ],
+        "tool_ok": 14,
+        "tool_failed": 0,
+        "success_rate": 1.0,
+        "total_elapsed_ms": 14,
+        "max_call_elapsed_ms": 1,
+        "avg_call_elapsed_ms": 1.0,
+        "route_calls": 6,
+        "has_route_call": true,
+        "route_tool_used": "maps_direction_driving",
+        "mode_aligned": true,
+        "search_calls": 2,
+        "detail_calls": 6,
+        "failures": []
+      },
       "trace": [
         {
           "tool": "maps_around_search",
@@ -2337,6 +2610,28 @@
           "detail": "未发现无数据支撑的属性描述"
         }
       ],
+      "process": {
+        "tool_calls": 9,
+        "tool_kinds": 3,
+        "unique_tools": [
+          "maps_around_search",
+          "maps_direction_transit_integrated",
+          "maps_search_detail"
+        ],
+        "tool_ok": 9,
+        "tool_failed": 0,
+        "success_rate": 1.0,
+        "total_elapsed_ms": 9,
+        "max_call_elapsed_ms": 1,
+        "avg_call_elapsed_ms": 1.0,
+        "route_calls": 4,
+        "has_route_call": true,
+        "route_tool_used": "maps_direction_transit_integrated",
+        "mode_aligned": true,
+        "search_calls": 1,
+        "detail_calls": 4,
+        "failures": []
+      },
       "trace": [
         {
           "tool": "maps_around_search",
@@ -2552,6 +2847,28 @@
           "detail": "未发现无数据支撑的属性描述"
         }
       ],
+      "process": {
+        "tool_calls": 9,
+        "tool_kinds": 3,
+        "unique_tools": [
+          "maps_around_search",
+          "maps_direction_walking",
+          "maps_search_detail"
+        ],
+        "tool_ok": 9,
+        "tool_failed": 0,
+        "success_rate": 1.0,
+        "total_elapsed_ms": 9,
+        "max_call_elapsed_ms": 1,
+        "avg_call_elapsed_ms": 1.0,
+        "route_calls": 4,
+        "has_route_call": true,
+        "route_tool_used": "maps_direction_walking",
+        "mode_aligned": true,
+        "search_calls": 1,
+        "detail_calls": 4,
+        "failures": []
+      },
       "trace": [
         {
           "tool": "maps_around_search",

@@ -294,6 +294,7 @@ description 长度、人称、触发线索、嵌套引用、表格化、示例�
 | `src/gaode_skill/skill_loader.py` | RFC 1351 baseline 校验器 |
 | `src/gaode_skill/mock_amap.py` | Mock 后端，用于 CI 与无 Key 环境 |
 | `src/gaode_skill/skill_lint.py` | Skill 写作规范检查器（14 项，error/warning/info） |
+| `src/gaode_skill/metrics.py` | 过程度量（调用成功率 / 耗时 / 调用序列 / 方式对齐 / token 汇总） |
 | `src/gaode_skill/eval_baseline.py` | with-skill vs baseline 对照评测 |
 | `src/gaode_skill/cli.py` / `run.py` | 命令行入口 |
 | `evals/cases.py` | 14 个评测用例 |
