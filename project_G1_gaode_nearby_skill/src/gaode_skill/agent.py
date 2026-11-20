@@ -353,6 +353,18 @@ _COORD_PATTERN = re.compile(r"(\d{2,3}\.\d{3,6})\s*[,，]\s*(\d{2,3}\.\d{3,6})")
 _DISTANCE_PATTERN = re.compile(r"(\d+(?:\.\d+)?)\s*(公里|千米|km|米|m\b)")
 _CITY_PATTERN = re.compile(r"(?:我在|位于|在)([\u4e00-\u9fa5]{2,8}?)(?:市|省)?")
 
+#: 验证型意图：「附近有 X 吗」「X 在附近吗」「附近有没有 X」
+#: 注意 alternation 顺序：长的模式必须在前，否则「附近」会先匹配、
+#: 把「有星巴克」整体当成目标词。
+_VERIFY_PATTERN = re.compile(
+    r"(?:附近有没有|附近有没|附近有|有没有|有木有|这附近|附近|周边)\s*"
+    r"(.{1,20}?)\s*(?:吗|么|吗呢|有吗|吗。|吗？)"
+)
+#: 「X 在附近吗」句式：品牌名在句首
+_VERIFY_PREFIX_PATTERN = re.compile(r"^\s*(.{2,20}?)\s*(?:在附近|在周边|附近有|附近有没|就在附近)")
+#: 明确指出是「某一家店」而非「某类店」的标志词
+_SINGLE_STORE_MARKERS = ("店", "餐厅", "超市", "药房", "书店", "医院", "银行", "咖啡", "馆", "场")
+
 
 @dataclass
 class ParsedRequest:
@@ -369,6 +381,12 @@ class ParsedRequest:
     max_count: int = 3
     prefer_nearest: bool = True
     address_hint: str = ""
+    #: 验证型意图：用户问的是"某一家店在不在"，而非"找某类店"。
+    #: 为空表示探索型意图（找同类里的若干个）。
+    verify_target: str = ""
+    #: 验证型意图下用户问的类别（用于"附近没有这家店，但有这些同类"）
+    verify_category: str = ""
+    verify_typecode_prefix: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -382,6 +400,9 @@ class ParsedRequest:
             "max_minutes": self.max_minutes,
             "max_count": self.max_count,
             "prefer_nearest": self.prefer_nearest,
+            "verify_target": self.verify_target,
+            "verify_category": self.verify_category,
+            "verify_typecode_prefix": self.verify_typecode_prefix,
         }
 
 
@@ -515,6 +536,11 @@ def parse_request(text: str) -> ParsedRequest:
             request.typecode_prefix = typecode
             break
 
+    # 验证型意图：「附近有星巴克吗」问的是"这一家"，不是"这一类"。
+    # 必须在类别解析之后做——品牌名常含品类词（"星巴克"含"咖啡"），
+    # 但不能因为含了品类词就把它当探索型处理。
+    _detect_verify_intent(request, text)
+
     if not request.origin:
         city = _CITY_PATTERN.search(text)
         if city:
@@ -522,6 +548,63 @@ def parse_request(text: str) -> ParsedRequest:
             request.address_hint = city.group(1)
 
     return request
+
+
+def _detect_verify_intent(request: ParsedRequest, text: str) -> None:
+    """识别"用户断言某家店存在"的验证型意图。
+
+    用户说的词分三类，处理方式完全不同：
+
+    ① **品类词**（"咖啡馆"）→ 探索型：找同类里可推荐的几家。
+    ② **品牌名**（"星巴克"）→ 验证型：问的是这一家在不在。
+    ③ **专有名词**（"星巴克西湖店"）→ 验证型：要精确到这一家。
+
+    ②③ 若被当成 ① 处理，会产生**静默失败**：
+    用户问星巴克，系统搜到瑞幸就回答"有，620 米"——
+    地点真实、数据一致，评测完全抓不到，只有用户会发现答非所问。
+
+    这里不做品牌→品类的枚举映射（那永远追不上高德的类目），
+    而是把原词留给检索阶段，用返回结果里的 ``type`` 小类层级与
+    POI 名称共同判定是否命中。
+    """
+    # 探索型的否定式：问的是"有什么""有哪些"，不是"有没有这家"
+    if re.search(r"(?:有什么|有哪些|哪几家|几家|推荐)", text):
+        return
+
+    target = ""
+    for pattern in (_VERIFY_PATTERN, _VERIFY_PREFIX_PATTERN):
+        match = pattern.search(text)
+        if not match:
+            continue
+        candidate = match.group(1).strip()
+        # 去掉修饰词与地点前缀
+        candidate = re.sub(
+            r"^(?:有没有|有木有|一个|一家|个|家|的)+", "", candidate
+        ).strip()
+        candidate = re.sub(r"(?:的)?$", "", candidate).strip()
+        if 1 < len(candidate) <= 20:
+            target = candidate
+            break
+
+    if not target:
+        return
+
+    # 品类词本身就是可检索的类别，不构成验证型意图
+    # （"附近有咖啡馆吗"→ 找咖啡馆，属于探索型）
+    if target in {alias for alias, _ in CATEGORY_ALIASES}:
+        return
+
+    # 以品类词结尾但前面还有限定（如"星巴克咖啡专门店"）→ 仍是验证型，
+    # 因为用户问的是这一家店而不是咖啡馆这个类别。
+    # 但纯品类词（"咖啡馆"）已被上面排除。
+
+    request.verify_target = target
+    # 同时记录它所属的类别，便于"附近没有这家店，但有这些同类"作为退路
+    for alias, typecode in CATEGORY_ALIASES:
+        if alias in target:
+            request.verify_category = alias
+            request.verify_typecode_prefix = typecode
+            break
 
 
 #: 周边搜索半径的实际上限（米）。高德接口本身允许到 50000。
@@ -642,7 +725,7 @@ class ReferenceExecutor:
                 status="needs_clarification",
             )
 
-        if not parsed.typecode_prefix:
+        if not parsed.typecode_prefix and not parsed.verify_target:
             notes.append("未解析到地点类别，需要澄清。")
             return ExecutionResult(
                 answer="想找哪一类地方？（例如：咖啡馆、餐厅、公园、药店、书店）",
@@ -655,15 +738,17 @@ class ReferenceExecutor:
         radius = radius_for(parsed.max_minutes, parsed.mode)
 
         # 步骤 1：周边搜索
+        # 验证型意图用**原词**检索（品牌名/专名），探索型用类别词检索。
+        search_keyword = parsed.verify_target or parsed.category
         pois = self.client.around_search(
             location=parsed.origin,
             radius=str(radius),
-            keywords=parsed.category,
+            keywords=search_keyword,
         )
         if len(pois) < 4:
             notes.append(f"周边搜索仅返回 {len(pois)} 个候选，补充关键词搜索。")
             pois = pois + self.client.text_search(
-                keywords=parsed.category,
+                keywords=search_keyword,
                 city=parsed.city,
             )
 
@@ -677,10 +762,19 @@ class ReferenceExecutor:
             deduped.append(poi)
         pois = deduped
 
-        matched = [p for p in pois if p.matches(parsed.typecode_prefix)]
-        if not matched:
-            notes.append("无类型匹配的候选。")
-        matched = matched[: self.max_candidates]
+        if parsed.verify_target:
+            # 验证型：只认用户问的那一家。
+            # 用两处证据判定——type 小类层级（"星巴克咖啡"）与 POI 名称。
+            # 同类但不同品牌（瑞幸）不算命中。
+            matched = [p for p in pois if p.matches_brand(parsed.verify_target)]
+            if not matched:
+                notes.append(f"未找到「{parsed.verify_target}」。")
+            matched = matched[: self.max_candidates]
+        else:
+            matched = [p for p in pois if p.matches(parsed.typecode_prefix)]
+            if not matched:
+                notes.append("无类型匹配的候选。")
+            matched = matched[: self.max_candidates]
 
         # 步骤 3：补齐坐标 + 步骤 4：路径规划
         candidates: list[Candidate] = []
@@ -782,6 +876,43 @@ def render_answer(
 ) -> str:
     """按 SKILL.md 规定的格式渲染回答。"""
     mode = parsed.mode
+
+    # ---- 验证型意图：用户问的是"这一家在不在" ----
+    if parsed.verify_target:
+        if not selected:
+            lines = [
+                f"以起点 {parsed.origin} 为中心，在 {parsed.max_minutes} 分钟{mode.label}范围内"
+                f"**没有找到「{parsed.verify_target}」**。",
+                "",
+                "建议：可以换个更准确的名字或地标名再试一次；"
+                "也可以扩大时间上限或换个出发点再查。",
+            ]
+            if notes:
+                lines.append("")
+                lines.append("**说明**：" + "；".join(notes))
+            return "\n".join(lines)
+
+        mode_clause = f"{mode.label} {parsed.max_minutes} 分钟"
+        lines = [
+            f"根据你提供的起点（{parsed.origin}），"
+            f"以{mode_clause}为限，**「{parsed.verify_target}」** 存在：",
+            "",
+            f"| # | 名称 | 地址 | {mode.distance_label} | {mode.time_label} | 推荐理由 |",
+            "|---|------|------|---------|---------|---------|",
+        ]
+        for index, candidate in enumerate(selected, start=1):
+            lines.append(
+                f"| {index} | {candidate.name} | {candidate.address or '（地址未返回）'} "
+                f"| {_format_distance(candidate.route_distance)} "
+                f"| 约 {candidate.travel_minutes:.0f} 分钟 "
+                f"| {_reason(candidate, parsed.max_minutes, mode)} |"
+            )
+        lines.append("")
+        lines.append(f"**说明**：距离与时间取自高德{mode.label}路径规划结果。")
+        if notes:
+            lines.append("；".join(notes) + "。")
+        return "\n".join(lines)
+
     if not selected:
         lines = [
             f"以起点 {parsed.origin} 为中心，在 {parsed.max_minutes} 分钟{mode.label}范围内"

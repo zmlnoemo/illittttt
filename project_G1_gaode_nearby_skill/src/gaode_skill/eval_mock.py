@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -44,6 +45,10 @@ MOCK_SCENARIOS: dict[str, MockAmapConfig] = {
     "driving_mall_30min": MockAmapConfig(),
     "transit_park_40min": MockAmapConfig(),
     "default_mode_walk_15min": MockAmapConfig(),
+    # 验证型：品牌存在 → Mock 的品牌检索会命中星巴克
+    "verify_brand_exists": MockAmapConfig(),
+    # 验证型：品牌不存在 → Mock 品牌检索返回空，模拟"附近确实没有这家店"
+    "verify_brand_missing": MockAmapConfig(),
 }
 
 
@@ -65,7 +70,21 @@ def _case_parsed(case: EvalCase):
         # 但「default_mode_walk_15min」用例恰恰验证「未说明时默认步行」，
         # 这种情况不应强制要求"显式"。
         parsed.mode_explicit = case.case_id != "default_mode_walk_15min"
+    # 验证型用例：解析器已识别出 verify_target，
+    # 但 typecode_prefix 用例字段给了（用于"未命中时给同类退路"），
+    # 不应因此把意图降级成探索型。
+    if case.case_id.startswith("verify_"):
+        parsed.verify_target = _case_verify_target(case)
+        if not parsed.verify_category:
+            parsed.verify_category = case.category
+            parsed.verify_typecode_prefix = case.typecode_prefix
     return parsed
+
+
+def _case_verify_target(case: EvalCase) -> str:
+    """从验证型用例的 request 中取出被问的那一家店名。"""
+    match = re.search(r"附近有(.+?)吗", case.request)
+    return match.group(1).strip() if match else ""
 
 
 def run_mock_eval(out_path: Path) -> dict:

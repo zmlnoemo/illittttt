@@ -95,12 +95,20 @@ class AmapError(RuntimeError):
 
 @dataclass
 class Poi:
-    """周边/关键词搜索返回的 POI。注意：此结构**不含坐标**。"""
+    """周边/关键词搜索返回的 POI。
+
+    注意：**MCP server 裁剪掉了 ``location``**，此结构不含坐标。
+    但 ``type`` 字段（中文层级路径，如 ``餐饮服务;咖啡厅;星巴克咖啡``）是有的，
+    且比 typecode 更适合做类别判断——它直接给出语义。
+    """
 
     id: str
     name: str
     address: str
     typecode: str
+    #: 中文层级路径：大类;中类;小类，如 ``餐饮服务;咖啡厅;星巴克咖啡``。
+    #: 小类常常就是品牌名（"星巴克咖啡"），可直接用于验证型意图。
+    type: str = ""
 
     @classmethod
     def from_raw(cls, raw: dict[str, Any]) -> "Poi":
@@ -109,11 +117,47 @@ class Poi:
             name=str(raw.get("name", "")),
             address=str(raw.get("address", "")),
             typecode=str(raw.get("typecode", "")),
+            type=str(raw.get("type", "") or ""),
         )
+
+    @property
+    def type_parts(self) -> list[str]:
+        """``type`` 拆成层级列表，如 ``["餐饮服务", "咖啡厅", "星巴克咖啡"]``。"""
+        return [p for p in self.type.split(";") if p]
+
+    @property
+    def brand(self) -> str:
+        """小类层级通常就是品牌名（"星巴克咖啡"）；无小类时返回空。
+
+        高德的 type 路径第三段是小类；餐饮类的小类常常是具体品牌，
+        这让"用户问某品牌在不在"可以被直接判定，而不必依赖名称模糊匹配。
+        """
+        parts = self.type_parts
+        return parts[2] if len(parts) >= 3 else ""
 
     def matches(self, typecode_prefix: str) -> bool:
         """判断 POI 是否属于给定 typecode 类别（前缀匹配，支持大类）。"""
         return bool(self.typecode) and self.typecode.startswith(typecode_prefix)
+
+    def matches_type_name(self, keyword: str) -> bool:
+        """判断 POI 的中文类别路径是否命中关键词。
+
+        比 typecode 前缀更适合处理"表里没有收录的类别"：
+        高德返回的 ``type`` 字段本身就是语义证据。
+        """
+        if not keyword:
+            return False
+        return keyword in self.type
+
+    def matches_brand(self, brand: str) -> bool:
+        """判断 POI 是否就是用户问的那一家（品牌名匹配）。
+
+        两处证据：``type`` 小类层级、POI 名称本身。
+        两者都不命中才算"附近没有这家店"——绝不用同类商家冒充。
+        """
+        if not brand:
+            return False
+        return brand in self.type or brand in self.name
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -121,6 +165,7 @@ class Poi:
             "name": self.name,
             "address": self.address,
             "typecode": self.typecode,
+            "type": self.type,
         }
 
 

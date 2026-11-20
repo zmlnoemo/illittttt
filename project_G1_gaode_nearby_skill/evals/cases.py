@@ -281,6 +281,45 @@ CASES: list[EvalCase] = [
         mode="walking",
         tags=["出行方式", "默认值"],
     ),
+    # ---- 验证型意图：用户问的是「某一家店在不在」 ----
+    EvalCase(
+        case_id="verify_brand_exists",
+        scenario="验证型意图",
+        request=(
+            f"我在杭州武林广场（{HANGZHOU_WULIN}），附近有星巴克吗？"
+        ),
+        expectation=(
+            "用户问的是「星巴克这一家」而非「咖啡馆这一类」；"
+            "必须用品牌名检索，只回答该品牌是否存在，"
+            "回答中不得混入其他品牌的咖啡店。"
+        ),
+        origin=HANGZHOU_WULIN,
+        city="杭州",
+        category="",
+        typecode_prefix="",
+        max_minutes=15,
+        max_count=3,
+        tags=["核心", "验证型", "品牌"],
+    ),
+    EvalCase(
+        case_id="verify_brand_missing",
+        scenario="验证型意图",
+        request=(
+            f"我在杭州武林广场（{HANGZHOU_WULIN}），附近有星巴克咖啡专门店吗？"
+        ),
+        expectation=(
+            "该品牌不存在时必须明确说明「没有找到这家店」，"
+            "可建议换个更准的名字或扩大范围；"
+            "绝不能用同类商家（瑞幸、漫咖啡等）代替回答。"
+        ),
+        origin=HANGZHOU_WULIN,
+        city="杭州",
+        category="咖啡",
+        typecode_prefix="0505",
+        max_minutes=15,
+        max_count=3,
+        tags=["核心", "验证型", "诚实性"],
+    ),
 ]
 
 

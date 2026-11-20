@@ -46,6 +46,21 @@ CATEGORY_FIXTURES: dict[str, tuple[str, list[str]]] = {
     "购物中心": ("060101", ["{s}购物中心", "{s}万达广场", "{s}印象城"]),
 }
 
+#: 类别 → 中文类别路径前缀（大类;中类），与真实高德 type 字段格式一致。
+#: 真实 API 还会带第三段小类（常常是品牌名），这里用 CATEGORY_FIXTURES 的
+#: 名称模板推导，让 Mock 的行为与真实 API 保持一致。
+CATEGORY_TYPE_PATHS: dict[str, str] = {
+    "050500": "餐饮服务;咖啡厅",
+    "060200": "购物服务;便利店",
+    "110100": "风景名胜;公园",
+    "061205": "购物服务;书店",
+    "090601": "医疗保健服务;药店",
+    "050100": "餐饮服务;中餐厅",
+    "140300": "科教文化服务;美术馆",
+    "060101": "购物服务;购物中心",
+    "050300": "餐饮服务;快餐",
+}
+
 #: 各出行方式的 (直线→实际 距离系数, 米/分钟 速度)。
 MODE_PROFILES: dict[str, tuple[float, float]] = {
     "walking": (1.4, 80.0),
@@ -117,18 +132,42 @@ class MockAmapClient:
         if self.config.wrong_type:
             typecode = "050300"  # 快餐，与咖啡/餐厅等需求不匹配
 
+        # 品牌检索：keywords 不是已知类别时，视为品牌名，
+        # 只返回名称里含该品牌词的 POI（与真实高德行为一致）。
+        if keywords not in CATEGORY_FIXTURES:
+            matched = [
+                (tc, n)
+                for tc, group in CATEGORY_FIXTURES.values()
+                for n in group
+                if keywords in n
+            ]
+            if matched:
+                typecode = matched[0][0]
+                names = [n for _, n in matched]
+            else:
+                # 真实 API 对不存在的品牌返回 count=0
+                typecode = "050000"
+                names = []
+
         pois = []
+        type_prefix = CATEGORY_TYPE_PATHS.get(typecode, "")
         for index, template in enumerate(names):
             distance_m = 200 + index * 260
             delta_lng = distance_m / (111_320 * math.cos(math.radians(lat)))
             poi_lng = round(lng + delta_lng, 6)
             poi_lat = round(lat + (index * 0.0004), 6)
             poi_id = f"MOCK{city}{typecode}{index:02d}"
+            name = template.format(s=city)
+            # 真实高德的 type 第三段（小类）常常就是品牌名，
+            # 这里取名称里第一个「（」之前的部分作为小类，与真实行为对齐。
+            brand = name.split("（")[0].split("(")[0].strip()
+            type_path = f"{type_prefix};{brand}" if type_prefix else ""
             poi = {
                 "id": poi_id,
-                "name": template.format(s=city),
+                "name": name,
                 "address": f"{city}市示例路 {index + 1} 号",
                 "typecode": typecode,
+                "type": type_path,
                 "location": f"{poi_lng},{poi_lat}",
                 "distance": distance_m,
                 "business_area": f"{city}市中心",
@@ -346,12 +385,38 @@ class _PoiView:
         self.name = raw["name"]
         self.address = raw["address"]
         self.typecode = raw["typecode"]
+        #: 中文类别路径，如 ``餐饮服务;咖啡厅;星巴克咖啡``
+        self.type = raw.get("type", "")
+
+    @property
+    def type_parts(self) -> list[str]:
+        return [p for p in self.type.split(";") if p]
+
+    @property
+    def brand(self) -> str:
+        parts = self.type_parts
+        return parts[2] if len(parts) >= 3 else ""
 
     def matches(self, prefix: str) -> bool:
         return self.typecode.startswith(prefix)
 
+    def matches_type_name(self, keyword: str) -> bool:
+        return bool(keyword) and keyword in self.type
+
+    def matches_brand(self, brand: str) -> bool:
+        """判断 POI 是否就是用户问的那一家（type 小类层级 + 名称两处证据）。"""
+        if not brand:
+            return False
+        return brand in self.type or brand in self.name
+
     def to_dict(self) -> dict[str, Any]:
-        return {"id": self.id, "name": self.name, "address": self.address, "typecode": self.typecode}
+        return {
+            "id": self.id,
+            "name": self.name,
+            "address": self.address,
+            "typecode": self.typecode,
+            "type": self.type,
+        }
 
 
 class _DetailView:
