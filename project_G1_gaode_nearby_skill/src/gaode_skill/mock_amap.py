@@ -16,8 +16,12 @@ Mock 数据基于真实高德 POI 结构（``id``/``name``/``address``/``typecod
 from __future__ import annotations
 
 import math
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Callable, Iterable, TypeVar
+
+T = TypeVar("T")
 
 from .amap_client import AmapError
 
@@ -91,23 +95,27 @@ class MockAmapClient:
         self.config = config or MockAmapConfig()
         self.calls: list[Any] = []
         self._pois: dict[str, dict[str, Any]] = {}
+        #: 与 AmapClient 保持一致的并发上限
+        self.max_concurrency = 6
+        self._lock = threading.Lock()
+        self._semaphore = threading.BoundedSemaphore(self.max_concurrency)
 
     # -- 内部 ---------------------------------------------------------
     def _record(self, tool: str, params: dict[str, Any], ok: bool, result: Any = None, error: str = "") -> None:
-        self.calls.append(
-            type(
-                "Call",
-                (),
-                {
-                    "tool": tool,
-                    "params": params,
-                    "ok": ok,
-                    "result": result,
-                    "error": error,
-                    "elapsed_ms": 1,
-                },
-            )()
-        )
+        call = type(
+            "Call",
+            (),
+            {
+                "tool": tool,
+                "params": params,
+                "ok": ok,
+                "result": result,
+                "error": error,
+                "elapsed_ms": 1,
+            },
+        )()
+        with self._lock:
+            self.calls.append(call)
 
     def _city_of(self, location: str) -> tuple[str, tuple[float, float]]:
         lng, lat = (float(x) for x in location.split(","))
@@ -368,6 +376,43 @@ class MockAmapClient:
             }
             for c in self.calls
         ]
+
+    # ------------------------------------------------------------------
+    # 并发（与 AmapClient 接口一致）
+    # ------------------------------------------------------------------
+    def map_concurrent(
+        self,
+        fn: Callable[[T], Any],
+        items: Iterable[T],
+        *,
+        max_workers: int | None = None,
+    ) -> list[Any]:
+        """并发执行 ``fn``，返回与 ``items`` 顺序一致的结果。
+
+        Mock 端也要真实走线程池，否则测试测不到并发路径的正确性
+        （尤其是"结果顺序必须与输入一致"这一点）。
+        """
+        items = list(items)
+        if not items:
+            return []
+        if len(items) == 1:
+            return [self._safe_call(fn, items[0])]
+
+        workers = max_workers or self.max_concurrency
+
+        def _guarded(item: T) -> Any:
+            with self._semaphore:
+                return self._safe_call(fn, item)
+
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            return list(pool.map(_guarded, items))
+
+    @staticmethod
+    def _safe_call(fn: Callable[[T], Any], item: T) -> Any:
+        try:
+            return fn(item)
+        except AmapError:
+            return None
 
 
 class MockAmapError(AmapError):

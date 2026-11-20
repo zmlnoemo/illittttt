@@ -45,7 +45,12 @@ def test_reference_executor_returns_ordered_candidates():
 
 
 def test_reference_executor_calls_detail_before_walking():
-    """回归：搜索结果不含坐标，必须先查详情再规划路线。"""
+    """回归：搜索结果不含坐标，必须先查详情再规划路线。
+
+    并发后"详情调用紧邻路线调用"不再是保证（同一阶段的调用是并发的），
+    真正必须成立的不变式是**阶段顺序**：
+    所有详情查询都发生在所有路径规划之前 —— 因为路径规划需要详情里的坐标。
+    """
     request = f"我在杭州（{HANGZHOU}），找咖啡馆，步行 15 分钟内，推荐 3 家"
     client, result = _run(request)
 
@@ -58,10 +63,10 @@ def test_reference_executor_calls_detail_before_walking():
     walk_calls = [t for t in tools if t == "maps_direction_walking"]
     assert len(detail_calls) == len(walk_calls)
     assert len(detail_calls) >= len(result.candidates)
-    # 每个路线调用之前都必须有对应的详情调用（详情用于取坐标）
-    for index, tool in enumerate(tools):
-        if tool == "maps_direction_walking":
-            assert index > 0 and tools[index - 1] == "maps_search_detail"
+    # 阶段顺序：最后一次详情调用必须早于第一次路径规划调用
+    last_detail = max(i for i, t in enumerate(tools) if t == "maps_search_detail")
+    first_walk = min(i for i, t in enumerate(tools) if t == "maps_direction_walking")
+    assert last_detail < first_walk, "必须先批量查完详情，才能开始路径规划（坐标来自详情）"
 
 
 def test_reference_executor_filters_by_typecode():

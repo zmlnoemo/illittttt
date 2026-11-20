@@ -1,0 +1,3 @@
+concurrency=6   qps=2.5  耗时= 26.27s  调用=21  失败=0  候选=3  状态=ok
+concurrency=8   qps=3.0  耗时= 26.95s  调用=21  失败=0  候选=3  状态=ok
+concurrency=12  qps=3.0  耗时= 27.00s  调用=21  失败=0  候选=3  状态=ok

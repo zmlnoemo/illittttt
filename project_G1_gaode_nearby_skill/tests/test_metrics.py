@@ -134,3 +134,54 @@ class TestTokenUsage:
         u = TokenUsage.from_raw_calls(raw)
         assert u.calls == 1
         assert u.total_tokens == 5
+
+
+class TestLatencyMetrics:
+    """延迟分位数与并发加速比。"""
+
+    def test_percentiles(self):
+        trace = [_call("a", elapsed_ms=ms) for ms in range(1, 101)]
+        m = compute_process_metrics(trace)
+        assert m.p50_call_elapsed_ms == 50
+        assert m.p95_call_elapsed_ms == 95
+        assert m.p99_call_elapsed_ms == 99
+
+    def test_single_call_percentiles(self):
+        m = compute_process_metrics([_call("a", elapsed_ms=42)])
+        assert m.p50_call_elapsed_ms == 42
+        assert m.p95_call_elapsed_ms == 42
+        assert m.p99_call_elapsed_ms == 42
+
+    def test_empty_percentiles(self):
+        m = compute_process_metrics([])
+        assert m.p50_call_elapsed_ms == 0
+        assert m.p95_call_elapsed_ms == 0
+
+    def test_concurrency_speedup_serial(self):
+        """串行时加速比应为 1.0。"""
+        trace = [_call("a", elapsed_ms=1000), _call("b", elapsed_ms=1000)]
+        m = compute_process_metrics(trace, wall_elapsed_ms=2000)
+        assert m.concurrency_speedup == pytest.approx(1.0)
+
+    def test_concurrency_speedup_parallel(self):
+        """两次各 1000ms 的调用若在 500ms 内完成 → 加速比 4x。"""
+        trace = [_call("a", elapsed_ms=1000), _call("b", elapsed_ms=1000)]
+        m = compute_process_metrics(trace, wall_elapsed_ms=500)
+        assert m.concurrency_speedup == pytest.approx(4.0)
+
+    def test_no_wall_time_defaults_to_one(self):
+        trace = [_call("a", elapsed_ms=1000)]
+        m = compute_process_metrics(trace)
+        assert m.concurrency_speedup == pytest.approx(1.0)
+
+    def test_wall_elapsed_recorded(self):
+        trace = [_call("a", elapsed_ms=100)]
+        m = compute_process_metrics(trace, wall_elapsed_ms=37)
+        assert m.wall_elapsed_ms == 37
+
+    def test_to_dict_includes_latency_fields(self):
+        m = compute_process_metrics([_call("a", elapsed_ms=100)], wall_elapsed_ms=50)
+        d = m.to_dict()
+        assert "p95_call_elapsed_ms" in d
+        assert "wall_elapsed_ms" in d
+        assert "concurrency_speedup" in d

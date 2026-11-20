@@ -1,7 +1,7 @@
 {
   "mode": "mock",
-  "generated_at": "2026-11-20T15:13:33.573053+00:00",
-  "duration_seconds": 0.01,
+  "generated_at": "2026-11-20T16:49:07.791951+00:00",
+  "duration_seconds": 0.02,
   "weights": {
     "authenticity": 0.4,
     "requirement": 0.3,
@@ -174,6 +174,11 @@
         "total_elapsed_ms": 11,
         "max_call_elapsed_ms": 1,
         "avg_call_elapsed_ms": 1.0,
+        "wall_elapsed_ms": 3,
+        "p50_call_elapsed_ms": 1,
+        "p95_call_elapsed_ms": 1,
+        "p99_call_elapsed_ms": 1,
+        "concurrency_speedup": 3.67,
         "route_calls": 5,
         "has_route_call": true,
         "route_tool_used": "maps_direction_walking",
@@ -200,17 +205,38 @@
           "ok": true
         },
         {
-          "tool": "maps_direction_walking",
+          "tool": "maps_search_detail",
           "params": {
-            "origin": "120.161800,30.274500",
-            "destination": "120.16388,30.2745"
+            "id": "MOCK杭州05050001"
           },
           "ok": true
         },
         {
           "tool": "maps_search_detail",
           "params": {
-            "id": "MOCK杭州05050001"
+            "id": "MOCK杭州05050002"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州05050003"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州05050004"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_walking",
+          "params": {
+            "origin": "120.161800,30.274500",
+            "destination": "120.16388,30.2745"
           },
           "ok": true
         },
@@ -223,13 +249,6 @@
           "ok": true
         },
         {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州05050002"
-          },
-          "ok": true
-        },
-        {
           "tool": "maps_direction_walking",
           "params": {
             "origin": "120.161800,30.274500",
@@ -238,24 +257,10 @@
           "ok": true
         },
         {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州05050003"
-          },
-          "ok": true
-        },
-        {
           "tool": "maps_direction_walking",
           "params": {
             "origin": "120.161800,30.274500",
             "destination": "120.171994,30.2757"
-          },
-          "ok": true
-        },
-        {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州05050004"
           },
           "ok": true
         },
@@ -363,6 +368,11 @@
         "total_elapsed_ms": 14,
         "max_call_elapsed_ms": 1,
         "avg_call_elapsed_ms": 1.0,
+        "wall_elapsed_ms": 2,
+        "p50_call_elapsed_ms": 1,
+        "p95_call_elapsed_ms": 1,
+        "p99_call_elapsed_ms": 1,
+        "concurrency_speedup": 7.0,
         "route_calls": 6,
         "has_route_call": true,
         "route_tool_used": "maps_direction_walking",
@@ -397,17 +407,45 @@
           "ok": true
         },
         {
-          "tool": "maps_direction_walking",
+          "tool": "maps_search_detail",
           "params": {
-            "origin": "121.473700,31.230400",
-            "destination": "121.475801,31.2304"
+            "id": "MOCK上海06020001"
           },
           "ok": true
         },
         {
           "tool": "maps_search_detail",
           "params": {
-            "id": "MOCK上海06020001"
+            "id": "MOCK上海06020002"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州06020000"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州06020001"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州06020002"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_walking",
+          "params": {
+            "origin": "121.473700,31.230400",
+            "destination": "121.475801,31.2304"
           },
           "ok": true
         },
@@ -420,24 +458,10 @@
           "ok": true
         },
         {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK上海06020002"
-          },
-          "ok": true
-        },
-        {
           "tool": "maps_direction_walking",
           "params": {
             "origin": "121.473700,31.230400",
             "destination": "121.481264,31.2312"
-          },
-          "ok": true
-        },
-        {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州06020000"
           },
           "ok": true
         },
@@ -450,24 +474,10 @@
           "ok": true
         },
         {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州06020001"
-          },
-          "ok": true
-        },
-        {
           "tool": "maps_direction_walking",
           "params": {
             "origin": "121.473700,31.230400",
             "destination": "120.164785,30.2704"
-          },
-          "ok": true
-        },
-        {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州06020002"
           },
           "ok": true
         },
@@ -630,6 +640,11 @@
         "total_elapsed_ms": 9,
         "max_call_elapsed_ms": 1,
         "avg_call_elapsed_ms": 1.0,
+        "wall_elapsed_ms": 1,
+        "p50_call_elapsed_ms": 1,
+        "p95_call_elapsed_ms": 1,
+        "p99_call_elapsed_ms": 1,
+        "concurrency_speedup": 9.0,
         "route_calls": 4,
         "has_route_call": true,
         "route_tool_used": "maps_direction_walking",
@@ -656,17 +671,31 @@
           "ok": true
         },
         {
-          "tool": "maps_direction_walking",
+          "tool": "maps_search_detail",
           "params": {
-            "origin": "116.397500,39.901000",
-            "destination": "116.399842,39.901"
+            "id": "MOCK北京11010001"
           },
           "ok": true
         },
         {
           "tool": "maps_search_detail",
           "params": {
-            "id": "MOCK北京11010001"
+            "id": "MOCK北京11010002"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK北京11010003"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_walking",
+          "params": {
+            "origin": "116.397500,39.901000",
+            "destination": "116.399842,39.901"
           },
           "ok": true
         },
@@ -679,24 +708,10 @@
           "ok": true
         },
         {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK北京11010002"
-          },
-          "ok": true
-        },
-        {
           "tool": "maps_direction_walking",
           "params": {
             "origin": "116.397500,39.901000",
             "destination": "116.405931,39.9018"
-          },
-          "ok": true
-        },
-        {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK北京11010003"
           },
           "ok": true
         },
@@ -833,6 +848,11 @@
         "total_elapsed_ms": 14,
         "max_call_elapsed_ms": 1,
         "avg_call_elapsed_ms": 1.0,
+        "wall_elapsed_ms": 2,
+        "p50_call_elapsed_ms": 1,
+        "p95_call_elapsed_ms": 1,
+        "p99_call_elapsed_ms": 1,
+        "concurrency_speedup": 7.0,
         "route_calls": 6,
         "has_route_call": true,
         "route_tool_used": "maps_direction_walking",
@@ -867,17 +887,45 @@
           "ok": true
         },
         {
-          "tool": "maps_direction_walking",
+          "tool": "maps_search_detail",
           "params": {
-            "origin": "114.057000,22.542000",
-            "destination": "114.058945,22.542"
+            "id": "MOCK深圳09060101"
           },
           "ok": true
         },
         {
           "tool": "maps_search_detail",
           "params": {
-            "id": "MOCK深圳09060101"
+            "id": "MOCK深圳09060102"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州09060100"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州09060101"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州09060102"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_walking",
+          "params": {
+            "origin": "114.057000,22.542000",
+            "destination": "114.058945,22.542"
           },
           "ok": true
         },
@@ -890,24 +938,10 @@
           "ok": true
         },
         {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK深圳09060102"
-          },
-          "ok": true
-        },
-        {
           "tool": "maps_direction_walking",
           "params": {
             "origin": "114.057000,22.542000",
             "destination": "114.064003,22.5428"
-          },
-          "ok": true
-        },
-        {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州09060100"
           },
           "ok": true
         },
@@ -920,24 +954,10 @@
           "ok": true
         },
         {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州09060101"
-          },
-          "ok": true
-        },
-        {
           "tool": "maps_direction_walking",
           "params": {
             "origin": "114.057000,22.542000",
             "destination": "120.164785,30.2704"
-          },
-          "ok": true
-        },
-        {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州09060102"
           },
           "ok": true
         },
@@ -1046,6 +1066,11 @@
         "total_elapsed_ms": 14,
         "max_call_elapsed_ms": 1,
         "avg_call_elapsed_ms": 1.0,
+        "wall_elapsed_ms": 2,
+        "p50_call_elapsed_ms": 1,
+        "p95_call_elapsed_ms": 1,
+        "p99_call_elapsed_ms": 1,
+        "concurrency_speedup": 7.0,
         "route_calls": 6,
         "has_route_call": true,
         "route_tool_used": "maps_direction_walking",
@@ -1080,17 +1105,45 @@
           "ok": true
         },
         {
-          "tool": "maps_direction_walking",
+          "tool": "maps_search_detail",
           "params": {
-            "origin": "113.324000,23.138000",
-            "destination": "113.325954,23.138"
+            "id": "MOCK广州06120501"
           },
           "ok": true
         },
         {
           "tool": "maps_search_detail",
           "params": {
-            "id": "MOCK广州06120501"
+            "id": "MOCK广州06120502"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州06120500"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州06120501"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州06120502"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_walking",
+          "params": {
+            "origin": "113.324000,23.138000",
+            "destination": "113.325954,23.138"
           },
           "ok": true
         },
@@ -1103,24 +1156,10 @@
           "ok": true
         },
         {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK广州06120502"
-          },
-          "ok": true
-        },
-        {
           "tool": "maps_direction_walking",
           "params": {
             "origin": "113.324000,23.138000",
             "destination": "113.331034,23.1388"
-          },
-          "ok": true
-        },
-        {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州06120500"
           },
           "ok": true
         },
@@ -1133,24 +1172,10 @@
           "ok": true
         },
         {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州06120501"
-          },
-          "ok": true
-        },
-        {
           "tool": "maps_direction_walking",
           "params": {
             "origin": "113.324000,23.138000",
             "destination": "120.164785,30.2704"
-          },
-          "ok": true
-        },
-        {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州06120502"
           },
           "ok": true
         },
@@ -1204,6 +1229,11 @@
         "total_elapsed_ms": 2,
         "max_call_elapsed_ms": 1,
         "avg_call_elapsed_ms": 1.0,
+        "wall_elapsed_ms": 0,
+        "p50_call_elapsed_ms": 1,
+        "p95_call_elapsed_ms": 1,
+        "p99_call_elapsed_ms": 1,
+        "concurrency_speedup": 1.0,
         "route_calls": 0,
         "has_route_call": false,
         "route_tool_used": "",
@@ -1352,6 +1382,11 @@
         "total_elapsed_ms": 11,
         "max_call_elapsed_ms": 1,
         "avg_call_elapsed_ms": 1.0,
+        "wall_elapsed_ms": 1,
+        "p50_call_elapsed_ms": 1,
+        "p95_call_elapsed_ms": 1,
+        "p99_call_elapsed_ms": 1,
+        "concurrency_speedup": 11.0,
         "route_calls": 5,
         "has_route_call": true,
         "route_tool_used": "maps_direction_walking",
@@ -1378,17 +1413,38 @@
           "ok": true
         },
         {
-          "tool": "maps_direction_walking",
+          "tool": "maps_search_detail",
           "params": {
-            "origin": "121.473700,31.230400",
-            "destination": "121.475801,31.2304"
+            "id": "MOCK上海05050001"
           },
           "ok": true
         },
         {
           "tool": "maps_search_detail",
           "params": {
-            "id": "MOCK上海05050001"
+            "id": "MOCK上海05050002"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK上海05050003"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK上海05050004"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_walking",
+          "params": {
+            "origin": "121.473700,31.230400",
+            "destination": "121.475801,31.2304"
           },
           "ok": true
         },
@@ -1401,13 +1457,6 @@
           "ok": true
         },
         {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK上海05050002"
-          },
-          "ok": true
-        },
-        {
           "tool": "maps_direction_walking",
           "params": {
             "origin": "121.473700,31.230400",
@@ -1416,24 +1465,10 @@
           "ok": true
         },
         {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK上海05050003"
-          },
-          "ok": true
-        },
-        {
           "tool": "maps_direction_walking",
           "params": {
             "origin": "121.473700,31.230400",
             "destination": "121.483995,31.2316"
-          },
-          "ok": true
-        },
-        {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK上海05050004"
           },
           "ok": true
         },
@@ -1481,6 +1516,11 @@
         "total_elapsed_ms": 0,
         "max_call_elapsed_ms": 0,
         "avg_call_elapsed_ms": 0.0,
+        "wall_elapsed_ms": 0,
+        "p50_call_elapsed_ms": 0,
+        "p95_call_elapsed_ms": 0,
+        "p99_call_elapsed_ms": 0,
+        "concurrency_speedup": 1.0,
         "route_calls": 0,
         "has_route_call": false,
         "route_tool_used": "",
@@ -1611,6 +1651,11 @@
         "total_elapsed_ms": 9,
         "max_call_elapsed_ms": 1,
         "avg_call_elapsed_ms": 1.0,
+        "wall_elapsed_ms": 1,
+        "p50_call_elapsed_ms": 1,
+        "p95_call_elapsed_ms": 1,
+        "p99_call_elapsed_ms": 1,
+        "concurrency_speedup": 9.0,
         "route_calls": 4,
         "has_route_call": true,
         "route_tool_used": "maps_direction_walking",
@@ -1637,17 +1682,31 @@
           "ok": true
         },
         {
-          "tool": "maps_direction_walking",
+          "tool": "maps_search_detail",
           "params": {
-            "origin": "120.161800,30.274500",
-            "destination": "120.16388,30.2745"
+            "id": "MOCK杭州05010001"
           },
           "ok": true
         },
         {
           "tool": "maps_search_detail",
           "params": {
-            "id": "MOCK杭州05010001"
+            "id": "MOCK杭州05010002"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州05010003"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_walking",
+          "params": {
+            "origin": "120.161800,30.274500",
+            "destination": "120.16388,30.2745"
           },
           "ok": true
         },
@@ -1660,24 +1719,10 @@
           "ok": true
         },
         {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州05010002"
-          },
-          "ok": true
-        },
-        {
           "tool": "maps_direction_walking",
           "params": {
             "origin": "120.161800,30.274500",
             "destination": "120.169289,30.2753"
-          },
-          "ok": true
-        },
-        {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州05010003"
           },
           "ok": true
         },
@@ -1843,6 +1888,11 @@
         "total_elapsed_ms": 14,
         "max_call_elapsed_ms": 1,
         "avg_call_elapsed_ms": 1.0,
+        "wall_elapsed_ms": 1,
+        "p50_call_elapsed_ms": 1,
+        "p95_call_elapsed_ms": 1,
+        "p99_call_elapsed_ms": 1,
+        "concurrency_speedup": 14.0,
         "route_calls": 6,
         "has_route_call": true,
         "route_tool_used": "maps_direction_walking",
@@ -1877,17 +1927,45 @@
           "ok": true
         },
         {
-          "tool": "maps_direction_walking",
+          "tool": "maps_search_detail",
           "params": {
-            "origin": "116.397500,39.901000",
-            "destination": "116.399842,39.901"
+            "id": "MOCK北京06010101"
           },
           "ok": true
         },
         {
           "tool": "maps_search_detail",
           "params": {
-            "id": "MOCK北京06010101"
+            "id": "MOCK北京06010102"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州06010100"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州06010101"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州06010102"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_walking",
+          "params": {
+            "origin": "116.397500,39.901000",
+            "destination": "116.399842,39.901"
           },
           "ok": true
         },
@@ -1900,24 +1978,10 @@
           "ok": true
         },
         {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK北京06010102"
-          },
-          "ok": true
-        },
-        {
           "tool": "maps_direction_walking",
           "params": {
             "origin": "116.397500,39.901000",
             "destination": "116.405931,39.9018"
-          },
-          "ok": true
-        },
-        {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州06010100"
           },
           "ok": true
         },
@@ -1930,24 +1994,10 @@
           "ok": true
         },
         {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州06010101"
-          },
-          "ok": true
-        },
-        {
           "tool": "maps_direction_walking",
           "params": {
             "origin": "116.397500,39.901000",
             "destination": "120.164785,30.2704"
-          },
-          "ok": true
-        },
-        {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州06010102"
           },
           "ok": true
         },
@@ -2110,6 +2160,11 @@
         "total_elapsed_ms": 11,
         "max_call_elapsed_ms": 1,
         "avg_call_elapsed_ms": 1.0,
+        "wall_elapsed_ms": 1,
+        "p50_call_elapsed_ms": 1,
+        "p95_call_elapsed_ms": 1,
+        "p99_call_elapsed_ms": 1,
+        "concurrency_speedup": 11.0,
         "route_calls": 5,
         "has_route_call": true,
         "route_tool_used": "maps_bicycling",
@@ -2136,17 +2191,38 @@
           "ok": true
         },
         {
-          "tool": "maps_bicycling",
+          "tool": "maps_search_detail",
           "params": {
-            "origin": "120.161800,30.274500",
-            "destination": "120.16388,30.2745"
+            "id": "MOCK杭州05050001"
           },
           "ok": true
         },
         {
           "tool": "maps_search_detail",
           "params": {
-            "id": "MOCK杭州05050001"
+            "id": "MOCK杭州05050002"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州05050003"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州05050004"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_bicycling",
+          "params": {
+            "origin": "120.161800,30.274500",
+            "destination": "120.16388,30.2745"
           },
           "ok": true
         },
@@ -2159,13 +2235,6 @@
           "ok": true
         },
         {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州05050002"
-          },
-          "ok": true
-        },
-        {
           "tool": "maps_bicycling",
           "params": {
             "origin": "120.161800,30.274500",
@@ -2174,24 +2243,10 @@
           "ok": true
         },
         {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州05050003"
-          },
-          "ok": true
-        },
-        {
           "tool": "maps_bicycling",
           "params": {
             "origin": "120.161800,30.274500",
             "destination": "120.171994,30.2757"
-          },
-          "ok": true
-        },
-        {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州05050004"
           },
           "ok": true
         },
@@ -2357,6 +2412,11 @@
         "total_elapsed_ms": 14,
         "max_call_elapsed_ms": 1,
         "avg_call_elapsed_ms": 1.0,
+        "wall_elapsed_ms": 1,
+        "p50_call_elapsed_ms": 1,
+        "p95_call_elapsed_ms": 1,
+        "p99_call_elapsed_ms": 1,
+        "concurrency_speedup": 14.0,
         "route_calls": 6,
         "has_route_call": true,
         "route_tool_used": "maps_direction_driving",
@@ -2391,17 +2451,45 @@
           "ok": true
         },
         {
-          "tool": "maps_direction_driving",
+          "tool": "maps_search_detail",
           "params": {
-            "origin": "121.473700,31.230400",
-            "destination": "121.475801,31.2304"
+            "id": "MOCK上海06010101"
           },
           "ok": true
         },
         {
           "tool": "maps_search_detail",
           "params": {
-            "id": "MOCK上海06010101"
+            "id": "MOCK上海06010102"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州06010100"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州06010101"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK杭州06010102"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_driving",
+          "params": {
+            "origin": "121.473700,31.230400",
+            "destination": "121.475801,31.2304"
           },
           "ok": true
         },
@@ -2414,24 +2502,10 @@
           "ok": true
         },
         {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK上海06010102"
-          },
-          "ok": true
-        },
-        {
           "tool": "maps_direction_driving",
           "params": {
             "origin": "121.473700,31.230400",
             "destination": "121.481264,31.2312"
-          },
-          "ok": true
-        },
-        {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州06010100"
           },
           "ok": true
         },
@@ -2444,24 +2518,10 @@
           "ok": true
         },
         {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州06010101"
-          },
-          "ok": true
-        },
-        {
           "tool": "maps_direction_driving",
           "params": {
             "origin": "121.473700,31.230400",
             "destination": "120.164785,30.2704"
-          },
-          "ok": true
-        },
-        {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK杭州06010102"
           },
           "ok": true
         },
@@ -2624,6 +2684,11 @@
         "total_elapsed_ms": 9,
         "max_call_elapsed_ms": 1,
         "avg_call_elapsed_ms": 1.0,
+        "wall_elapsed_ms": 1,
+        "p50_call_elapsed_ms": 1,
+        "p95_call_elapsed_ms": 1,
+        "p99_call_elapsed_ms": 1,
+        "concurrency_speedup": 9.0,
         "route_calls": 4,
         "has_route_call": true,
         "route_tool_used": "maps_direction_transit_integrated",
@@ -2650,19 +2715,33 @@
           "ok": true
         },
         {
-          "tool": "maps_direction_transit_integrated",
+          "tool": "maps_search_detail",
           "params": {
-            "origin": "114.057000,22.542000",
-            "destination": "114.058945,22.542",
-            "city": "",
-            "cityd": ""
+            "id": "MOCK深圳11010001"
           },
           "ok": true
         },
         {
           "tool": "maps_search_detail",
           "params": {
-            "id": "MOCK深圳11010001"
+            "id": "MOCK深圳11010002"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK深圳11010003"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_transit_integrated",
+          "params": {
+            "origin": "114.057000,22.542000",
+            "destination": "114.058945,22.542",
+            "city": "",
+            "cityd": ""
           },
           "ok": true
         },
@@ -2677,26 +2756,12 @@
           "ok": true
         },
         {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK深圳11010002"
-          },
-          "ok": true
-        },
-        {
           "tool": "maps_direction_transit_integrated",
           "params": {
             "origin": "114.057000,22.542000",
             "destination": "114.064003,22.5428",
             "city": "",
             "cityd": ""
-          },
-          "ok": true
-        },
-        {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK深圳11010003"
           },
           "ok": true
         },
@@ -2861,6 +2926,11 @@
         "total_elapsed_ms": 9,
         "max_call_elapsed_ms": 1,
         "avg_call_elapsed_ms": 1.0,
+        "wall_elapsed_ms": 1,
+        "p50_call_elapsed_ms": 1,
+        "p95_call_elapsed_ms": 1,
+        "p99_call_elapsed_ms": 1,
+        "concurrency_speedup": 9.0,
         "route_calls": 4,
         "has_route_call": true,
         "route_tool_used": "maps_direction_walking",
@@ -2887,17 +2957,31 @@
           "ok": true
         },
         {
-          "tool": "maps_direction_walking",
+          "tool": "maps_search_detail",
           "params": {
-            "origin": "104.081000,30.657000",
-            "destination": "104.083089,30.657"
+            "id": "MOCK成都05010001"
           },
           "ok": true
         },
         {
           "tool": "maps_search_detail",
           "params": {
-            "id": "MOCK成都05010001"
+            "id": "MOCK成都05010002"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_search_detail",
+          "params": {
+            "id": "MOCK成都05010003"
+          },
+          "ok": true
+        },
+        {
+          "tool": "maps_direction_walking",
+          "params": {
+            "origin": "104.081000,30.657000",
+            "destination": "104.083089,30.657"
           },
           "ok": true
         },
@@ -2910,24 +2994,10 @@
           "ok": true
         },
         {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK成都05010002"
-          },
-          "ok": true
-        },
-        {
           "tool": "maps_direction_walking",
           "params": {
             "origin": "104.081000,30.657000",
             "destination": "104.088519,30.6578"
-          },
-          "ok": true
-        },
-        {
-          "tool": "maps_search_detail",
-          "params": {
-            "id": "MOCK成都05010003"
           },
           "ok": true
         },
@@ -3037,6 +3107,11 @@
         "total_elapsed_ms": 4,
         "max_call_elapsed_ms": 1,
         "avg_call_elapsed_ms": 1.0,
+        "wall_elapsed_ms": 1,
+        "p50_call_elapsed_ms": 1,
+        "p95_call_elapsed_ms": 1,
+        "p99_call_elapsed_ms": 1,
+        "concurrency_speedup": 4.0,
         "route_calls": 1,
         "has_route_call": true,
         "route_tool_used": "maps_direction_walking",
@@ -3120,6 +3195,11 @@
         "total_elapsed_ms": 2,
         "max_call_elapsed_ms": 1,
         "avg_call_elapsed_ms": 1.0,
+        "wall_elapsed_ms": 0,
+        "p50_call_elapsed_ms": 1,
+        "p95_call_elapsed_ms": 1,
+        "p99_call_elapsed_ms": 1,
+        "concurrency_speedup": 1.0,
         "route_calls": 0,
         "has_route_call": false,
         "route_tool_used": "",

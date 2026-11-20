@@ -95,7 +95,11 @@ def run_mock_eval(out_path: Path) -> dict:
     for case in CASES:
         config = MOCK_SCENARIOS.get(case.case_id, MockAmapConfig())
         client = MockAmapClient(config)
+        case_started = datetime.now(timezone.utc)
         result = ReferenceExecutor(client).run(case.request)
+        wall_ms = int(
+            (datetime.now(timezone.utc) - case_started).total_seconds() * 1000
+        )
         parsed = _case_parsed(case)
         rules = evaluate_rules(result.answer, parsed, client.trace())
 
@@ -122,7 +126,9 @@ def run_mock_eval(out_path: Path) -> dict:
                 "rule_checks": rules.checks,
                 # 过程层度量：调用规模 / 成功率 / 耗时 / 方式对齐
                 "process": compute_process_metrics(
-                    client.trace(), expected_mode=parsed.mode.value
+                    client.trace(),
+                    expected_mode=parsed.mode.value,
+                    wall_elapsed_ms=wall_ms,
                 ).to_dict(),
                 "trace": [
                     {"tool": c["tool"], "params": c["params"], "ok": c["ok"]}

@@ -48,6 +48,15 @@ class ProcessMetrics:
     total_elapsed_ms: int = 0
     max_call_elapsed_ms: int = 0
     avg_call_elapsed_ms: float = 0.0
+    #: 端到端墙钟耗时（含并发重叠）。与 total_elapsed_ms 的差额
+    #: 就是并发带来的收益 —— 后者是各次调用耗时之和。
+    wall_elapsed_ms: int = 0
+    #: 慢调用的分位数（用户感知的是尾延迟，不是平均值）
+    p50_call_elapsed_ms: int = 0
+    p95_call_elapsed_ms: int = 0
+    p99_call_elapsed_ms: int = 0
+    #: 并发加速比：串行理论耗时 / 墙钟耗时。1.0 表示完全串行。
+    concurrency_speedup: float = 1.0
 
     # -- 流程完整性 --
     route_calls: int = 0
@@ -71,6 +80,11 @@ class ProcessMetrics:
             "total_elapsed_ms": self.total_elapsed_ms,
             "max_call_elapsed_ms": self.max_call_elapsed_ms,
             "avg_call_elapsed_ms": round(self.avg_call_elapsed_ms, 1),
+            "wall_elapsed_ms": self.wall_elapsed_ms,
+            "p50_call_elapsed_ms": self.p50_call_elapsed_ms,
+            "p95_call_elapsed_ms": self.p95_call_elapsed_ms,
+            "p99_call_elapsed_ms": self.p99_call_elapsed_ms,
+            "concurrency_speedup": round(self.concurrency_speedup, 2),
             "route_calls": self.route_calls,
             "has_route_call": self.has_route_call,
             "route_tool_used": self.route_tool_used,
@@ -81,10 +95,24 @@ class ProcessMetrics:
         }
 
 
+def _percentile(ordered: list[int], pct: int) -> int:
+    """取分位数（线性插值，ordered 必须已排序）。"""
+    if not ordered:
+        return 0
+    if len(ordered) == 1:
+        return ordered[0]
+    rank = (len(ordered) - 1) * pct / 100.0
+    lower = int(rank)
+    upper = min(lower + 1, len(ordered) - 1)
+    weight = rank - lower
+    return int(round(ordered[lower] * (1 - weight) + ordered[upper] * weight))
+
+
 def compute_process_metrics(
     trace: list[dict[str, Any]],
     *,
     expected_mode: str = "",
+    wall_elapsed_ms: int = 0,
 ) -> ProcessMetrics:
     """从工具调用轨迹计算过程度量。
 
@@ -92,6 +120,7 @@ def compute_process_metrics(
         trace: ``AmapClient.trace()`` 的输出。
         expected_mode: 用户要求的出行方式（walking/bicycling/driving/transit）。
             给了才会校验「方式与所用接口是否对齐」。
+        wall_elapsed_ms: 端到端墙钟耗时（含并发重叠）。给了才能算并发加速比。
     """
     metrics = ProcessMetrics()
     if not trace:
@@ -132,6 +161,20 @@ def compute_process_metrics(
     metrics.max_call_elapsed_ms = max(elapsed) if elapsed else 0
     metrics.avg_call_elapsed_ms = metrics.total_elapsed_ms / len(elapsed) if elapsed else 0.0
     metrics.has_route_call = metrics.route_calls > 0
+    metrics.wall_elapsed_ms = wall_elapsed_ms
+
+    # 分位数：用户感知的是尾延迟，平均值会被大量快调用稀释。
+    ordered = sorted(elapsed)
+    metrics.p50_call_elapsed_ms = _percentile(ordered, 50)
+    metrics.p95_call_elapsed_ms = _percentile(ordered, 95)
+    metrics.p99_call_elapsed_ms = _percentile(ordered, 99)
+
+    # 并发加速比：串行理论耗时（各次调用之和）/ 墙钟耗时。
+    # 1.0 = 完全串行；>1 = 并发带来的收益。
+    if wall_elapsed_ms > 0 and metrics.total_elapsed_ms > 0:
+        metrics.concurrency_speedup = metrics.total_elapsed_ms / wall_elapsed_ms
+    else:
+        metrics.concurrency_speedup = 1.0
 
     if expected_mode:
         expected_tool = MODE_TO_ROUTE_TOOL.get(expected_mode, "")

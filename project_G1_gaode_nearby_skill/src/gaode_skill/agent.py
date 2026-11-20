@@ -776,19 +776,33 @@ class ReferenceExecutor:
                 notes.append("无类型匹配的候选。")
             matched = matched[: self.max_candidates]
 
-        # 步骤 3：补齐坐标 + 步骤 4：路径规划
+        # 步骤 3：补齐坐标（并发）
+        # 每个候选的详情查询彼此独立，可并发。
+        details = self.client.map_concurrent(
+            lambda poi: self.client.search_detail(poi.id),
+            matched,
+        )
+        detail_pairs = [
+            (poi, detail)
+            for poi, detail in zip(matched, details)
+            if detail is not None and getattr(detail, "location", "")
+        ]
+
+        # 步骤 4：路径规划（并发）
+        # 路径规划只依赖起点坐标与目标坐标，互不影响，可并发。
+        def _route_for(item):
+            poi, detail = item
+            try:
+                return self._plan_route(parsed.mode, parsed.origin, detail.location, parsed.city)
+            except AmapError:
+                return None
+
+        routes = self.client.map_concurrent(_route_for, detail_pairs)
+
         candidates: list[Candidate] = []
         limit_seconds = parsed.max_minutes * 60
-        for poi in matched:
-            try:
-                detail = self.client.search_detail(poi.id)
-            except AmapError:
-                continue
-            if not detail.location:
-                continue
-            try:
-                route = self._plan_route(parsed.mode, parsed.origin, detail.location, parsed.city)
-            except AmapError:
+        for (poi, detail), route in zip(detail_pairs, routes):
+            if route is None:
                 notes.append(f"{poi.name} 路线查询失败，未纳入推荐。")
                 continue
 
