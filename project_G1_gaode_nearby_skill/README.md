@@ -182,6 +182,7 @@ python run.py eval --executor llm \
 |---|---|
 | **[`docs/skill_framework.md`](docs/skill_framework.md)** | **★ Skill 设计框架总览** —— 触发条件 / 输入 / 内部逻辑 / 输出 / 校验 / 兜底 |
 | **[`docs/project_review.md`](docs/project_review.md)** | **★ 项目复盘** —— 背景→痛点→需求→方案→开发→复盘→迭代 |
+| **[`docs/resume_two_part.md`](docs/resume_two_part.md)** | **★ 简历文案（两段式）** —— 设计怎么做的 + 评测怎么做的 + 指标逐项 + 三条红线 |
 | [`docs/PRD.md`](docs/PRD.md) | 需求 · 设计决策 D1–D10 · 风险表 |
 | [`docs/design.md`](docs/design.md) | 架构 · 模块职责 · 关键实现 |
 | [`docs/eval_dataset.md`](docs/eval_dataset.md) | 16 用例 + 16 检查项 + **覆盖度分析（8 个已知盲区）** |
