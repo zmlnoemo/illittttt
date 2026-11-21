@@ -69,11 +69,32 @@ description: "基于高德开放平台的周边地点推荐助手。把用户所
 
 ### 3.1 POI 搜索结果不含坐标
 
-`maps_around_search` 与 `maps_text_search` 返回的 POI **只包含** `id`、`name`、`address`、
-`typecode` —— **不含坐标**。
+`maps_around_search` 与 `maps_text_search` 返回的 POI **只包含 5 个字段**：
+`id`、`name`、`address`、`typecode`、`photos`（首图 URL，没有则为 `undefined`）——
+**不含坐标，也不含 `type`**。
 
-因此**必须**对每个候选 POI 调一次 `maps_search_detail` 拿到 `location`，才能发起路径规划。
-跳过这一步会导致无法规划路线。
+因此**必须**对每个候选 POI 调一次 `maps_search_detail` 才能拿到 `location`、
+`type` 等后续判据。
+
+### 3.2 `maps_search_detail` 返回什么（这里能拿回 `type`）
+
+`maps_search_detail` 的返回结构与搜索**完全不同**：
+
+```javascript
+// 源码 handleSearchDetail
+{
+    id, name, location, address,
+    business_area, city,          // ← city 来自 poi.cityname
+    type: poi.type,               // ← 中文层级路径，搜索时被裁掉了
+    alias, photos,
+    ...poi.biz_ext                // ← 展开，含 opentime 等营业信息
+}
+```
+
+> **所以 `type` 字段是"查详情才拿得到"，不是"搜索就有"。**
+> 这正是 SKILL.md 第 4 步的类型校验要分两处说的原因：
+> **能靠 `typecode` 机械判的先判掉（搜索后立刻），
+> 需要 `type` 语义消歧或做品牌验证的，在查详情后判。**
 
 ### 3.2 四种路径规划接口的返回结构互不相同
 
@@ -195,8 +216,13 @@ maps_text_search
    `maps_search_detail` 还会返回 `business_area`、`type`、`alias` 以及 `biz_ext`
    （含 `tag` 营业时间信息，若有）。这些可用于丰富推荐理由。
 
-   > 搜索返回的 POI **已含 `type` 字段**，所以第 1 步的类型校验不必等详情；
-   > 但坐标必须等详情——**搜索结果不含 `location`**。
+   > **注意 `type` 的来源分两处**：
+   > 搜索结果（`maps_around_search` / `maps_text_search`）**只有 `typecode`，没有 `type`**；
+   > `type` 要在 `maps_search_detail` 的返回里才有。
+   > 所以类型校验分两步：**先用 `typecode` 机械过滤**（能判的直接剔掉，省掉一次详情调用），
+   > **再用 `type` 做消歧与品牌验证**（查详情后）。
+   >
+   > 而坐标**只能**从详情拿——搜索结果不含 `location`，这一点没有替代方案。
 
    > **这些候选彼此独立，可以并发调用。** 同一个候选的「查详情 → 规划路线」
    > 两步是串行的（路线需要详情里的坐标），但不同候选之间没有依赖 ——

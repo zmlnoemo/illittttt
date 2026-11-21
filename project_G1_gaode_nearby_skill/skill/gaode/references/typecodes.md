@@ -20,6 +20,12 @@ typecode = 050501
 type     = 餐饮服务;咖啡厅;星巴克咖啡
 ```
 
+> **`type` 来自哪里**：搜索结果（`maps_around_search` / `maps_text_search`）
+> **只有 `typecode`，没有 `type`**；`type` 在 `maps_search_detail` 的返回里才有。
+> 所以顺序是：**先用 `typecode` 机械过滤 → 查详情后用 `type` 消歧**。
+> 下面这段路径也常直接出现在搜索返回的 POI 名称里（如「星巴克咖啡」），
+> 可作为辅助判据，但不能替代 `type`。
+
 小类那一段常常就是品牌名（"星巴克咖啡"），
 所以判断"是不是用户问的那一家"时，`type` 与 POI 名称两处证据一起看。
 

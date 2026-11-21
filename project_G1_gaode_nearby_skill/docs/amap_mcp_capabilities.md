@@ -65,23 +65,27 @@ pois: data.pois.map((poi) => ({
 
 **实测确认**：直接调用高德 `/v3/place/around` 会返回 **25 个字段**，但经 MCP 后只剩 5 个。
 
-### 字段对照（实测）
+### 字段对照（实测 + 源码核对）
 
-| 字段 | 高德原始响应 | 经 MCP | 后果 |
+| 字段 | 高德原始响应 | 经 MCP（搜索） | 后果 |
 |---|---|---|---|
-| `id` | ✅ | ✅ | — |
+| `id` | ✅ | ✅ | **唯一能拿去查详情的字段** |
 | `name` | ✅ | ✅ | — |
 | `address` | ✅ | ✅ | — |
-| `typecode` | ✅ | ✅ | — |
-| `photos` | ✅ | ✅ | — |
+| `typecode` | ✅ | ✅ | 类型判断的**唯一即时依据** |
+| `photos` | ✅ | ✅ | 首图 URL（无则 `undefined`） |
 | **`location`（坐标）** | ✅ | ❌ **被裁剪** | **必须调 `maps_search_detail`** |
-| **`type`（中文类别路径）** | ✅ | ❌ **被裁剪** | 类型判断只能靠 typecode |
+| **`type`（中文类别路径）** | ✅ | ❌ **被裁剪** | **查详情才有** —— 见 §3 |
 | `distance` | ✅ | ❌ | 距离必须走路径规划 |
 | `business_area` / `biz_ext` / `tel` / `adname` / `cityname` | ✅ | ❌ | 需查详情 |
 | `entr_location`（入口坐标） | ✅ | ❌ | 需查详情 |
 
 > **这就是三段式调用链的根源** —— 不是设计偏好，是 MCP 的硬约束。
 > 官方示例里 `maps_around_search` 的返回体确实只有 `id/name/address/typecode/photos`。
+>
+> **被裁的 `type` 有个容易忽略的后果**：验证型意图（"附近有星巴克吗"）依赖
+> `type` 的小类层级做品牌判定，而 `type` 只在详情里 ——
+> **所以验证型意图天然需要查到详情那一步，不能在搜索后就下结论。**
 
 **实测证据**（`/v3/place/around` 原始响应，25 个字段）：
 ```
@@ -118,7 +122,7 @@ photos, pname, poiweight, shopid, shopinfo, space_num, tel, type, typecode
 
 ---
 
-## 3. `type` 字段：被 MCP 裁掉，但原始 API 有，且信息量很大
+## 3. `type` 字段：搜索被裁掉，**查详情才有**
 
 **原始 API 返回**：
 ```
@@ -131,6 +135,36 @@ type     = 餐饮服务;咖啡厅;星巴克咖啡
 > **第三段（小类）常常就是品牌名** —— `星巴克咖啡`、`瑞幸咖啡`、`星巴克臻选`。
 > 所以判断「用户问的是不是这一家」可以直接用 `type` + POI 名称两处证据，
 > 不需要品牌→品类的枚举映射表。
+
+### ⚠️ `type` 的来源（源码核对，2026-11-21 复核）
+
+**搜索结果里没有 `type`，只有 `typecode`。** `type` 要查详情才拿得到：
+
+```javascript
+// handleAroundSearch / handleTextSearch —— 只有 5 个字段
+pois: data.pois.map((poi) => ({
+    id, name, address, typecode, photos
+}))
+
+// handleSearchDetail —— 这里才有 type
+{
+    id, name, location, address,
+    business_area, city: poi.cityname,
+    type: poi.type, alias, photos,
+    ...poi.biz_ext
+}
+```
+
+**这决定了类型校验必须分两步**：
+
+| 阶段 | 可用字段 | 能判什么 |
+|---|---|---|
+| 搜索后 | `typecode` | **机械过滤** —— 前缀不匹配直接剔掉，省掉后续详情调用 |
+| 查详情后 | `type` + `typecode` | **语义消歧**（表外类别）+ **品牌验证**（验证型意图） |
+
+> **复核记录**：此前本文档与 `SKILL.md` 都写过「搜索返回已含 `type`」，
+> 与 MCP 源码不符 —— 已于 2026-11-21 复核源码（`npm pack @amap/amap-maps-mcp-server@0.0.8`）
+> 并更正。**这是"文档结论必须回到源码核对"的典型例子。**
 
 ### 高德 POI 分类规模（官方编码表，2023-10-13 更新）
 
