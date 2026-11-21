@@ -90,6 +90,7 @@ project_G1_gaode_nearby_skill/
 ├── artifacts/                    评测报告 + 性能实测数据
 └── docs/
     ├── project_review.md         ★★★ 项目复盘（背景→痛点→需求→方案→开发→复盘→迭代）
+    ├── skill_framework.md        ★★★ Skill 设计框架总览（触发/输入/内部逻辑/输出/校验/兜底）
     ├── PRD.md                     需求 · 设计决策 · 风险
     ├── design.md                  架构 · 模块 · 关键实现
     ├── how_to_write_skill.md      ★ 如何写好一个 Agent Skill（方法论）
@@ -174,6 +175,17 @@ python run.py eval --executor llm \
 >
 > **已知盲区**：B1/B2（工具失败、类型不服用例）、B8（QPS 限流场景进 CI）
 > 尚未补齐 —— 详见 [`docs/project_review.md`](docs/project_review.md) §6.4 与 §7.2。
+
+## 相关文档
+
+| 文档 | 内容 |
+|---|---|
+| **[`docs/skill_framework.md`](docs/skill_framework.md)** | **★ Skill 设计框架总览** —— 触发条件 / 输入 / 内部逻辑 / 输出 / 校验 / 兜底 |
+| **[`docs/project_review.md`](docs/project_review.md)** | **★ 项目复盘** —— 背景→痛点→需求→方案→开发→复盘→迭代 |
+| [`docs/PRD.md`](docs/PRD.md) | 需求 · 设计决策 D1–D10 · 风险表 |
+| [`docs/design.md`](docs/design.md) | 架构 · 模块职责 · 关键实现 |
+| [`docs/eval_dataset.md`](docs/eval_dataset.md) | 16 用例 + 16 检查项 + **覆盖度分析（8 个已知盲区）** |
+| [`docs/amap_mcp_capabilities.md`](docs/amap_mcp_capabilities.md) | 高德 MCP 12 工具逐字段实测 + 性能实测 |
 
 ## 相关链接
 
