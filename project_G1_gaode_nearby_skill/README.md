@@ -89,6 +89,7 @@ project_G1_gaode_nearby_skill/
 ├── tests/                        152 个单测
 ├── artifacts/                    评测报告 + 性能实测数据
 └── docs/
+    ├── project_intro_and_interview.md  ★★★ 总文档（项目详解 + 产品经理面试准备手册）
     ├── project_review.md         ★★★ 项目复盘（背景→痛点→需求→方案→开发→复盘→迭代）
     ├── skill_framework.md        ★★★ Skill 设计框架总览（触发/输入/内部逻辑/输出/校验/兜底）
     ├── PRD.md                     需求 · 设计决策 · 风险
@@ -97,6 +98,7 @@ project_G1_gaode_nearby_skill/
     ├── eval_dataset.md            ★ 评测集设计文档（16 用例 + 16 检查项 + 覆盖度分析）
     ├── amap_mcp_capabilities.md    ★ 高德 MCP 能力实测报告（12 工具 + 真实 API 字段 + 性能）
     ├── product_logic.md           产品逻辑推演（出发点 → 框架 → 逆向 → 实现 → 度量）
+    ├── resume_project.md           ★ 简历正文（AI PM 项目经历标准写法）
     ├── resume_two_tracks.md       ★ 简历双线呈现（怎么设计 + 怎么评估）
     ├── interview_ai_agent.md      ★ AI Agent 岗面经逐题准备（20 题）
     ├── interview_prep.md          技术理解深化（原理层 + 决策卡 + 自测清单）
@@ -165,7 +167,7 @@ python run.py eval --executor llm \
 | `SKILL.md` 提交物 | ✅ 完成，RFC 1351 baseline + 写作规范检查零 error 零 warning |
 | 渐进式披露分层 | ✅ 正文 + `references/`（typecode 对照、方式对照） |
 | 规则校验器 + AI 评审 | ✅ 完成 |
-| with-skill vs baseline 对比 | ✅ 16 用例，Skill 平均 **+2.97/20**，16/16 用例严格更优 |
+| with-skill vs baseline 对比 | ✅ 16 用例，Skill 平均 **+2.97/20**，14/16 用例严格更优、2 例持平、0 例更差 |
 | 单测 | ✅ **152 passed**（含 16 项并发不变式回归） |
 | mock 模式评测 | ✅ 16/16 用例规则校验满分 |
 | **真实高德数据实测** | ✅ **已完成** —— 12 工具逐字段核对 + 3 类意图验证 + 性能 A/B（3.98x） |
@@ -180,6 +182,7 @@ python run.py eval --executor llm \
 
 | 文档 | 内容 |
 |---|---|
+| **[`docs/project_intro_and_interview.md`](docs/project_intro_and_interview.md)** | **★ 总文档** —— 项目详细介绍（数字口径全标注）+ **产品经理面试准备手册**（高频问题 + 应答 + 三条红线） |
 | **[`docs/resume_project.md`](docs/resume_project.md)** | **★ 简历正文（推荐直接用）** —— AI PM 项目经历标准写法：场景/方案取舍/评测/兜底/结果+边界 |
 | **[`docs/resume_two_part.md`](docs/resume_two_part.md)** | 简历素材库（设计+评测两段）—— 指标逐项说明 + 追问预案 |
 | **[`docs/skill_framework.md`](docs/skill_framework.md)** | **★ Skill 设计框架总览** —— 触发条件 / 输入 / 内部逻辑 / 输出 / 校验 / 兜底 |
