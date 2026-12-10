@@ -6,6 +6,7 @@
 
 - [archify](./archify.md) — AI Agent 技能，把想法 / 计划 / 代码库变成可交互图表
 - [archify-usage](./archify-usage.md) — archify 在各平台的安装与使用教程
+- [ai-pm-interviewer](./ai-pm-interviewer.md) — AI 产品经理模拟面试官，基于简历和题库追问、施压、评分
 
 ## 收录标准
 
